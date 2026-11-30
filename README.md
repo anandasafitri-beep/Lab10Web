@@ -1,0 +1,346 @@
+# Lab10Web — Praktikum 10: PHP OOP dan Framework Modular
+
+| | |
+|---|---|
+| Nama | _Ananda Safitri_ |
+| NIM | _312510257_ |
+| Kelas | _I251C_ |
+| Mata Kuliah | Pemrograman Web |
+
+## Daftar Isi
+
+1. [Deskripsi Project](#1-deskripsi-project)
+2. [Kebutuhan Perangkat](#2-kebutuhan-perangkat)
+3. [Instalasi](#3-instalasi)
+4. [Konfigurasi Database](#4-konfigurasi-database)
+5. [Struktur Folder](#5-struktur-folder)
+6. [Praktik dan Latihan](#6-praktik-dan-latihan)
+7. [Aplikasi Modular](#7-aplikasi-modular-tugas-integrasi-utama)
+8. [Daftar Route](#8-daftar-route)
+9. [Pengujian CRUD](#9-pengujian-crud)
+10. [Langkah dan Hasil Pengujian](#10-langkah-dan-hasil-pengujian)
+11. [Kendala dan Solusi](#11-kendala-dan-solusi)
+12. [Jawaban Pertanyaan Pemahaman](#12-jawaban-pertanyaan-pemahaman)
+
+## 1. Deskripsi Project
+
+Project ini menerapkan Object-Oriented Programming (OOP) pada PHP: class, object, property, method, constructor, dan visibility. Class `Form` dan `Database` dipakai sebagai class library pada aplikasi CRUD modular (artikel, kategori, dan user) yang memiliki front controller, routing whitelist, template bersama, halaman 404, dan URL rewrite melalui `.htaccess`.
+
+Aplikasi CRUD pada project ini dibuat langsung di dalam struktur modular.
+
+### Pengembangan dari contoh di modul
+
+| Perubahan | Alasan |
+|---|---|
+| `Form` mendukung `date`, `email`, `required`, nilai default, hidden field, pesan error, dan isi ulang input | Latihan 2 dan Pengayaan B |
+| `Database` memiliki method prepared statement untuk user, kategori, dan artikel | Tugas integrasi dan Pengayaan C |
+| `Database` menangkap `mysqli_sql_exception` | PHP 8.1+ melempar exception saat koneksi gagal |
+| Router menampung output modul dengan `ob_start()` | Redirect dan status 404 tetap bisa dikirim sebelum template tampil |
+| Route `hapus` hanya menerima POST dengan token CSRF | Mencegah data terhapus lewat tautan |
+| Akses langsung ke `class/`, `module/`, `template/`, `config.php`, dan file internal ditolak (403) | Keamanan |
+| File bantu `functions.php` | Fungsi yang dipakai berulang oleh modul |
+
+## 2. Kebutuhan Perangkat
+
+- PHP 8.0 atau lebih baru dengan ekstensi `mysqli` dan `mbstring`
+- Apache dengan `mod_rewrite` (XAMPP atau Laragon)
+- MySQL atau MariaDB
+- Browser dan Visual Studio Code
+
+Pengujian pada laporan ini dijalankan di Ubuntu 24.04 dengan Apache 2.4, PHP 8.3, dan MariaDB.
+
+## 3. Instalasi
+
+1. Salin folder `lab10_php_oop` ke docroot: `C:\xampp\htdocs\` (XAMPP) atau `C:\laragon\www\` (Laragon).
+2. Jalankan Apache dan MySQL.
+3. Impor `database.sql` (lihat bagian 4).
+4. Pastikan `mod_rewrite` aktif dan `AllowOverride All` berlaku untuk docroot.
+5. Buka `http://localhost/lab10_php_oop/`.
+
+Jika nama folder berbeda, ubah `RewriteBase` pada `.htaccess`.
+
+## 4. Konfigurasi Database
+
+Impor lewat phpMyAdmin (menu **Import**, pilih `database.sql`) atau terminal:
+
+```bash
+mysql -u root < database.sql
+```
+
+Script membuat database `latihan_oop`, tabel `users`, `kategori`, `artikel`, serta data contoh. Sesuaikan `config.php`:
+
+```php
+$config = [
+    "host" => "localhost",
+    "username" => "root",
+    "password" => "",
+    "db_name" => "latihan_oop"
+];
+```
+
+> Akun `root` tanpa password hanya untuk komputer lokal. Jangan mengunggah kredensial produksi ke repository publik.
+
+## 5. Struktur Folder
+
+![Struktur direktori](screenshots/31-struktur-direktori.png)
+
+| Bagian | Tanggung jawab |
+|---|---|
+| `index.php` | Front controller dan router |
+| `config.php` | Konfigurasi koneksi database |
+| `class/` | Class library (`Form`, `Database`, `Mahasiswa`, `Produk`) |
+| `module/` | Halaman fitur per modul |
+| `template/` | Header, sidebar, dan footer |
+| `assets/` | CSS |
+| `.htaccess` | URL rewrite dan pembatasan akses |
+| `screenshots/` | Bukti hasil praktikum |
+
+## 6. Praktik dan Latihan
+
+Semua alamat diawali `http://localhost/lab10_php_oop/`.
+
+### 6.1 Class Mobil — `mobil.php`
+
+Dua object dibuat dari satu class. Mengubah warna `$mobilA` tidak mengubah `$mobilB`.
+
+![Kode class Mobil](screenshots/32-kode-class-mobil.png)
+![Hasil class Mobil](screenshots/01-class-mobil.png)
+
+### 6.2 Latihan 1: Class dan Object — `mahasiswa.php`
+
+Class `Mahasiswa` memiliki property `nim`, `nama`, `programStudi`, constructor, `tampilkanData()`, dan `ubahProgramStudi()`. Hanya object kedua yang diubah, sehingga terbukti setiap object independen.
+
+![Latihan 1](screenshots/02-latihan1-mahasiswa.png)
+
+### 6.3 Class Form
+
+![Kode class Form](screenshots/33-kode-class-form.png)
+
+Penggunaan class Form:
+
+![Kode penggunaan Form](screenshots/34-kode-penggunaan-form.png)
+
+### 6.4 Latihan 2: Pengembangan Form — `form_input.php`
+
+Form memiliki field tanggal lahir, atribut `required`, dan nilai default pada select serta textarea. Data diterima `proses_form.php`, divalidasi di server, lalu ditampilkan dengan escaping HTML. Password disamarkan.
+
+| Form awal | Form terisi |
+|---|---|
+| ![Form](screenshots/03-latihan2-form.png) | ![Form terisi](screenshots/04-latihan2-form-terisi.png) |
+
+Hasil POST (tag `<b>` tampil sebagai teks, checkbox mengirim dua nilai):
+
+![Hasil POST](screenshots/05-latihan2-hasil-post.png)
+
+### 6.5 Class Database dan Koneksi — `test_koneksi.php`
+
+![Kode class Database](screenshots/35-kode-class-database.png)
+
+Koneksi berhasil:
+
+![Koneksi berhasil](screenshots/06-koneksi-database.png)
+
+Koneksi gagal (MariaDB sengaja dimatikan):
+
+![Koneksi gagal](screenshots/38-koneksi-gagal.png)
+
+### 6.6 Latihan 3: Operasi Database — `latihan_database.php`
+
+Insert berhasil:
+
+![Insert](screenshots/07-latihan3-insert.png)
+
+Insert gagal karena email duplikat:
+
+![Gagal](screenshots/08-latihan3-gagal.png)
+
+Delete berhasil:
+
+![Delete](screenshots/09-latihan3-delete.png)
+
+**Mengapa input tidak boleh digabungkan langsung ke string SQL?** Input dapat berisi potongan perintah SQL yang mengubah arti query (SQL injection), misalnya membaca atau menghapus data. Prepared statement mengirim struktur query dan nilai secara terpisah, sehingga input diperlakukan sebagai data.
+
+### 6.7 Integrasi Form dan Database — `tambah_user.php`
+
+![Integrasi Form dan Database](screenshots/10-integrasi-form-database.png)
+
+### 6.8 Pengayaan A: Class Produk — `produk.php`
+
+Property bersifat `private`. Perubahan hanya lewat `ubahHarga()` dan `tambahStok()`, yang menolak nilai negatif.
+
+![Class Produk](screenshots/11-pengayaan-produk.png)
+
+## 7. Aplikasi Modular (Tugas Integrasi Utama)
+
+### Alur kerja
+
+```text
+Browser -> Apache + .htaccess -> index.php (router)
+        -> class library -> whitelist route -> module/<modul>/<halaman>.php
+        -> template header + konten + footer -> Response HTML
+```
+
+### Template
+
+![Kode template](screenshots/36-kode-template.png)
+
+### Routing
+
+![Kode router dan htaccess](screenshots/37-kode-routing.png)
+
+Halaman tidak ditemukan (`/admin/rahasia`):
+
+![404](screenshots/29-routing-404.png)
+
+## 8. Daftar Route
+
+| URL (setelah `/lab10_php_oop/`) | Metode | Fungsi |
+|---|---|---|
+| _(kosong)_ atau `artikel/index` | GET | Daftar artikel |
+| `artikel/tambah` | GET, POST | Tambah artikel |
+| `artikel/ubah?id=1` | GET, POST | Ubah artikel |
+| `artikel/hapus` | POST | Hapus artikel |
+| `kategori/index` | GET | Daftar kategori |
+| `kategori/tambah` | GET, POST | Tambah kategori |
+| `kategori/ubah?id=1` | GET, POST | Ubah kategori |
+| `kategori/hapus` | POST | Hapus kategori |
+| `user/index` | GET | Daftar user |
+| `user/tambah` | GET, POST | Tambah user |
+| `user/ubah?id=1` | GET, POST | Ubah user |
+| `user/hapus` | POST | Hapus user |
+| Route lain atau ID tidak ada | — | 404 |
+
+## 9. Pengujian CRUD
+
+### Artikel
+
+**Read**
+![Daftar artikel](screenshots/12-artikel-index.png)
+
+**Form tambah**
+![Tambah artikel](screenshots/13-artikel-tambah-form.png)
+
+**Validasi server (input tidak hilang)**
+![Validasi](screenshots/14-artikel-validasi.png)
+
+**Create, dengan tanda kutip dan karakter khusus**
+![Create](screenshots/15-artikel-create-sukses.png)
+
+**Form ubah terisi data lama**
+![Form ubah](screenshots/16-artikel-ubah-form.png)
+
+**Update**
+![Update](screenshots/17-artikel-update-sukses.png)
+
+**Delete**
+![Delete](screenshots/18-artikel-delete-sukses.png)
+
+### Kategori (Pengayaan D)
+
+**Read**
+![Daftar kategori](screenshots/19-kategori-index.png)
+
+**Create**
+![Create kategori](screenshots/20-kategori-create.png)
+
+**Form ubah**
+![Ubah kategori](screenshots/21-kategori-ubah-form.png)
+
+**Update**
+![Update kategori](screenshots/22-kategori-update.png)
+
+**Delete ditolak karena kategori masih dipakai artikel**
+![Hapus ditolak](screenshots/23-kategori-hapus-ditolak.png)
+
+### User
+
+**Read**
+![Daftar user](screenshots/24-user-index.png)
+
+**Validasi email**
+![Validasi user](screenshots/25-user-validasi.png)
+
+**Create**
+![Create user](screenshots/26-user-create.png)
+
+**Update**
+![Update user](screenshots/27-user-update.png)
+
+**Delete**
+![Delete user](screenshots/28-user-delete.png)
+
+### Tampilan layar kecil
+
+<img src="screenshots/30-tampilan-mobile.png" alt="Tampilan mobile" width="320">
+
+## 10. Langkah dan Hasil Pengujian
+
+| No | Langkah | Hasil yang diharapkan | Status |
+|---|---|---|---|
+| 1 | Buka `mobil.php`, `mahasiswa.php`, `produk.php` | Object tampil dan independen; harga negatif ditolak | Berhasil |
+| 2 | Kirim `form_input.php` | Semua jenis input diterima dan di-escape | Berhasil |
+| 3 | Buka `test_koneksi.php` saat database hidup dan mati | Pesan berhasil / gagal | Berhasil |
+| 4 | Insert, email duplikat, delete pada `latihan_database.php` | Pesan sesuai hasil | Berhasil |
+| 5 | CRUD artikel, kategori, user | Data di database berubah sesuai aksi | Berhasil |
+| 6 | Input kutip, `<script>`, teks mirip SQL, emoji | Tersimpan utuh dan tampil sebagai teks | Berhasil |
+| 7 | Kirim form tidak lengkap / email salah | Pesan error, input tetap ada | Berhasil |
+| 8 | Hapus kategori yang dipakai | Ditolak dengan pesan | Berhasil |
+| 9 | Hapus via GET atau token CSRF palsu | Data tidak terhapus | Berhasil |
+| 10 | Buka `admin/rahasia` dan `artikel/ubah?id=999` | HTTP 404 | Berhasil |
+| 11 | Buka `config.php`, `class/Database.php`, file modul | HTTP 403 | Berhasil |
+
+## 11. Kendala dan Solusi
+
+| Kendala | Solusi |
+|---|---|
+| Contoh router memuat header sebelum modul, sehingga redirect setelah simpan berisiko gagal (`headers already sent`) | Output modul ditampung dengan `ob_start()`, template dikirim belakangan |
+| PHP 8.1+ melempar `mysqli_sql_exception`, sehingga pengecekan `connect_error` saja tidak cukup | Koneksi dibungkus `try/catch` dan diubah menjadi `RuntimeException` |
+| Email atau nama kategori duplikat menimbulkan exception | Kode error 1062 ditangkap dan ditampilkan sebagai pesan |
+| Kategori yang dipakai artikel tidak bisa dihapus (foreign key) | Kode error 1451 ditangkap dan diberi pesan penjelasan |
+| `required` pada setiap checkbox akan mewajibkan semua kotak dicentang | `required` tidak dipasang pada checkbox; validasi dilakukan di server bila wajib |
+| Saat diuji, `functions.php` masih bisa dibuka langsung | Ditambahkan ke aturan penolakan di `.htaccess` |
+| Pada MariaDB Linux, akun `root` memakai autentikasi socket sehingga PHP di Apache tidak bisa login tanpa password | Metode autentikasi `root` lokal disesuaikan agar sama seperti bawaan XAMPP |
+
+## 12. Jawaban Pertanyaan Pemahaman
+
+**1. Perbedaan class dan object.**
+Class adalah cetak biru yang mendefinisikan property dan method. Object adalah instance nyata dari class. Contoh: `Mobil` adalah class, sedangkan `$mobilA = new Mobil()` dan `$mobilB = new Mobil("Hijau", "Toyota", 250000000)` adalah dua object dengan data berbeda.
+
+**2. Fungsi constructor dan kapan `__construct()` dijalankan.**
+Constructor menyiapkan keadaan awal object, misalnya mengisi property. `__construct()` dijalankan otomatis saat object dibuat dengan `new`.
+
+**3. Perbedaan public, private, dan protected.**
+`public` dapat diakses dari dalam dan luar class. `private` hanya dari class yang mendeklarasikannya. `protected` dari class itu sendiri dan class turunannya.
+
+**4. Fungsi `$this`.**
+`$this` merujuk pada object yang sedang menjalankan method, sehingga property dan method miliknya dapat diakses, misalnya `$this->warna`.
+
+**5. Mengapa class library tidak menghasilkan halaman saat dibuka?**
+File class hanya berisi deklarasi. Tidak ada object yang dibuat atau method yang dipanggil untuk mencetak output.
+
+**6. Alur penggunaan class Form.**
+Muat file dengan `require_once`, buat object `new Form(action, teksTombol)`, daftarkan field dengan `addField()`, lalu panggil `displayForm()` di bagian HTML.
+
+**7. Tanggung jawab class Database.**
+Membuat koneksi, mengatur charset, menjalankan operasi baca, tambah, ubah, hapus, dan menutup koneksi.
+
+**8. Mengapa konfigurasi dipisahkan?**
+Pengaturan dapat diganti tanpa mengubah kode class, tiap lingkungan dapat memiliki konfigurasi sendiri, dan kredensial lebih mudah dijaga agar tidak ikut dipublikasikan.
+
+**9. Perbedaan module dan template.**
+Module berisi fitur atau konten suatu halaman. Template berisi komponen layout bersama (header, sidebar, footer) yang membungkus konten module.
+
+**10. Fungsi `index.php` sebagai front controller.**
+Menjadi satu gerbang masuk request: memuat class, memulai session, membaca URL, memilih route, dan menyusun respons.
+
+**11. Bagaimana `.htaccess` meneruskan URL ke `index.php`?**
+Jika URL bukan file (`!-f`) dan bukan folder (`!-d`) yang ada, `RewriteRule ^(.*)$ index.php/$1 [QSA,L]` meneruskannya ke `index.php`. Path tersedia di `PATH_INFO`, query string dipertahankan oleh `QSA`.
+
+**12. Mengapa router perlu whitelist?**
+Agar hanya file yang direncanakan yang dapat dijalankan. Membentuk path file langsung dari URL membuka peluang pemanggilan file lain.
+
+**13. Risiko SQL injection dan peran prepared statement.**
+Penyerang dapat menyisipkan perintah SQL untuk membaca, mengubah, atau menghapus data, atau melewati autentikasi. Prepared statement memisahkan query dari nilai (`?` dan `bind_param`), sehingga nilai tidak dieksekusi sebagai SQL. Nama tabel dan kolom tidak bisa menjadi parameter, jadi harus dibatasi dengan whitelist.
+
+**14. Alur request hingga konten tampil.**
+Browser meminta `/lab10_php_oop/artikel/tambah` → Apache menerapkan rewrite → `index.php` memuat class dan membaca `PATH_INFO` → route `artikel/tambah` dicocokkan dengan whitelist → module dijalankan memakai `Form` dan `Database` → konten dibungkus header dan footer → HTML dikirim ke browser.

@@ -1,0 +1,29 @@
+* { box-sizing: border-box; }
+body { margin: 0; font-family: Arial, Helvetica, sans-serif; color: #1f2933; background: #f4f6f8; line-height: 1.5; }
+body.latihan { max-width: 760px; margin: 0 auto; padding: 24px; }
+header { background: #1d3f66; color: #fff; padding: 4px 24px; }
+header h1 { font-size: 22px; }
+.layout { display: flex; min-height: 460px; }
+nav { width: 200px; background: #fff; padding: 16px; border-right: 1px solid #d9e0e7; }
+nav strong { display: block; margin-top: 12px; font-size: 12px; text-transform: uppercase; color: #627d98; }
+nav a { display: block; padding: 5px 0; color: #1d4f85; text-decoration: none; }
+main { flex: 1; padding: 20px 24px; min-width: 0; overflow-x: auto; }
+footer { background: #1d3f66; color: #fff; text-align: center; font-size: 13px; padding: 1px; }
+table { border-collapse: collapse; width: 100%; background: #fff; margin: 10px 0; }
+th, td { border: 1px solid #d9e0e7; padding: 8px 10px; text-align: left; vertical-align: top; }
+th { background: #d9eaf7; }
+table.form td:first-child { width: 160px; font-weight: bold; }
+input[type=text], input[type=email], input[type=password], input[type=date], select, textarea { padding: 7px; border: 1px solid #bcccdc; border-radius: 4px; font: inherit; }
+table.form input[type=text], table.form input[type=email], table.form input[type=password], table.form textarea, table.form select { width: 100%; }
+table.form label { margin-right: 10px; }
+button, .tombol { background: #1d5fa0; color: #fff; border: 0; border-radius: 4px; padding: 7px 14px; cursor: pointer; font-size: 14px; text-decoration: none; }
+button.hapus { background: #b83232; }
+form.inline { display: inline; }
+.aksi { white-space: nowrap; }
+.aksi a { margin-right: 8px; }
+.pesan { padding: 10px 14px; border-radius: 4px; margin: 8px 0; }
+.pesan.sukses { background: #e3f6e5; border: 1px solid #7bc47f; }
+.pesan.gagal { background: #fde8e8; border: 1px solid #e69a9a; }
+.error { display: block; color: #b83232; }
+.wajib { color: #b83232; }
+@media (max-width: 600px) { .layout { display: block; } nav { width: 100%; border-right: 0; } }
