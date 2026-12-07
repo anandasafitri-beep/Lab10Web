@@ -27,3 +27,5 @@ form.inline { display: inline; }
 .error { display: block; color: #b83232; }
 .wajib { color: #b83232; }
 @media (max-width: 600px) { .layout { display: block; } nav { width: 100%; border-right: 0; } }
+nav span { display: block; padding: 5px 0; color: #52606d; font-size: 14px; }
+nav form.inline { display: block; margin: 6px 0; }

@@ -21,6 +21,7 @@
 10. [Langkah dan Hasil Pengujian](#10-langkah-dan-hasil-pengujian)
 11. [Kendala dan Solusi](#11-kendala-dan-solusi)
 12. [Jawaban Pertanyaan Pemahaman](#12-jawaban-pertanyaan-pemahaman)
+13. [Praktikum 11: Autentikasi dan Manajemen Sesi](#13-praktikum-11-autentikasi-dan-manajemen-sesi)
 
 ## 1. Deskripsi Project
 
@@ -194,21 +195,27 @@ Halaman tidak ditemukan (`/admin/rahasia`):
 
 ## 8. Daftar Route
 
-| URL (setelah `/lab10_php_oop/`) | Metode | Fungsi |
-|---|---|---|
-| _(kosong)_ atau `artikel/index` | GET | Daftar artikel |
-| `artikel/tambah` | GET, POST | Tambah artikel |
-| `artikel/ubah?id=1` | GET, POST | Ubah artikel |
-| `artikel/hapus` | POST | Hapus artikel |
-| `kategori/index` | GET | Daftar kategori |
-| `kategori/tambah` | GET, POST | Tambah kategori |
-| `kategori/ubah?id=1` | GET, POST | Ubah kategori |
-| `kategori/hapus` | POST | Hapus kategori |
-| `user/index` | GET | Daftar user |
-| `user/tambah` | GET, POST | Tambah user |
-| `user/ubah?id=1` | GET, POST | Ubah user |
-| `user/hapus` | POST | Hapus user |
-| Route lain atau ID tidak ada | — | 404 |
+| URL (setelah `/lab10_php_oop/`) | Metode | Akses | Fungsi |
+|---|---|---|---|
+| _(kosong)_ atau `artikel/index` | GET | Publik | Daftar artikel |
+| `artikel/tambah` | GET, POST | Login | Tambah artikel |
+| `artikel/ubah?id=1` | GET, POST | Login | Ubah artikel |
+| `artikel/hapus` | POST | Login | Hapus artikel |
+| `kategori/index` | GET | Publik | Daftar kategori |
+| `kategori/tambah` | GET, POST | Login | Tambah kategori |
+| `kategori/ubah?id=1` | GET, POST | Login | Ubah kategori |
+| `kategori/hapus` | POST | Login | Hapus kategori |
+| `user/index` | GET | Login | Daftar user |
+| `user/tambah` | GET, POST | Login | Tambah user |
+| `user/ubah?id=1` | GET, POST | Login | Ubah user |
+| `user/hapus` | POST | Login | Hapus user |
+| `auth/register` | GET, POST | Publik | Registrasi (role selalu `user`) |
+| `auth/login` | GET, POST | Publik | Login |
+| `auth/logout` | POST | Login | Logout (GET hanya dialihkan) |
+| `dashboard/index` | GET | Login | Dashboard |
+| `profil/index` | GET | Login | Profil dari session |
+| `admin/kelola` | GET | Role `admin` | Daftar pengguna beserta role |
+| Route lain atau ID tidak ada | — | — | 404 |
 
 ## 9. Pengujian CRUD
 
@@ -344,3 +351,118 @@ Penyerang dapat menyisipkan perintah SQL untuk membaca, mengubah, atau menghapus
 
 **14. Alur request hingga konten tampil.**
 Browser meminta `/lab10_php_oop/artikel/tambah` → Apache menerapkan rewrite → `index.php` memuat class dan membaca `PATH_INFO` → route `artikel/tambah` dicocokkan dengan whitelist → module dijalankan memakai `Form` dan `Database` → konten dibungkus header dan footer → HTML dikirim ke browser.
+
+## 13. Praktikum 11: Autentikasi dan Manajemen Sesi
+
+Praktikum 11 menambahkan registrasi, login, logout, session, dan pembatasan akses ke project di atas tanpa mengubah CRUD, class `Form`, class `Database`, template, maupun routing whitelist.
+
+### 13.1 Perubahan struktur
+
+```text
+lab10_php_oop/
+├── index.php                  [DIUBAH] muat Auth, route baru, protectedRoutes, roleRoutes
+├── database.sql               [DIUBAH] tabel users + password_hash, role
+├── database_praktikum11.sql   [BARU]   migrasi untuk database yang sudah ada
+├── class/
+│   ├── Database.php           [DIUBAH] + findUserByEmail, registerUser, getAllUsersWithRole
+│   └── Auth.php               [BARU]
+├── module/
+│   ├── auth/                  [BARU]   register.php, login.php, logout.php
+│   ├── dashboard/index.php    [BARU]
+│   ├── profil/index.php       [BARU]
+│   ├── admin/kelola.php       [BARU]   khusus role admin
+│   └── user/hapus.php         [DIUBAH] tidak boleh menghapus akun yang sedang login
+├── template/sidebar.php       [DIUBAH] menu sesuai status login dan role
+└── assets/style.css           [DIUBAH] gaya tombol logout di sidebar
+```
+
+### 13.2 Skema tabel `users`
+
+| Kolom | Tipe | Keterangan |
+|---|---|---|
+| `id` | INT, AUTO_INCREMENT, PRIMARY KEY | |
+| `nama` | VARCHAR(100), NOT NULL | |
+| `email` | VARCHAR(120), NOT NULL, UNIQUE | |
+| `password_hash` | VARCHAR(255), **NULL** | Hasil `password_hash()`. Boleh NULL agar CRUD user lama (tanpa password) tetap jalan; akun tanpa hash tidak bisa login |
+| `role` | VARCHAR(20), NOT NULL, DEFAULT `'user'` | `user` atau `admin` |
+
+Database baru: impor `database.sql`. Database lama: jalankan `database_praktikum11.sql` satu kali di phpMyAdmin.
+
+### 13.3 Akun uji
+
+Tidak ada password asli yang disimpan di repository. Buat akun lewat `auth/register`, lalu jadikan admin lewat phpMyAdmin (form registrasi publik tidak menyediakan pilihan role):
+
+```sql
+UPDATE users SET role = 'admin' WHERE email = 'admin@example.com';
+```
+
+| Email | Password | Role |
+|---|---|---|
+| `admin@example.com` | _dibuat sendiri saat registrasi_ | admin (diubah lewat SQL) |
+| `user@example.com` | _dibuat sendiri saat registrasi_ | user |
+
+### 13.4 Langkah menjalankan
+
+1. Salin folder ke `htdocs` (XAMPP) atau `www` (Laragon), jalankan Apache dan MySQL.
+2. Impor `database.sql` (database baru) atau jalankan `database_praktikum11.sql` (database lama).
+3. Sesuaikan `config.php` dan `RewriteBase` pada `.htaccess` bila nama folder berbeda.
+4. Buka `http://localhost/lab10_php_oop/auth/register`, daftar, lalu login.
+
+### 13.5 Ringkasan keamanan
+
+| Aspek | Penerapan |
+|---|---|
+| Password | `password_hash(PASSWORD_DEFAULT)` dan `password_verify()`; hash tidak disimpan ke session |
+| Query | Prepared statement untuk semua input |
+| Session | `session_start()` di `index.php` sebelum output; `session_regenerate_id(true)` setelah login; cookie `HttpOnly` dan `SameSite=Lax`; `use_strict_mode` aktif |
+| Logout | POST + token CSRF; session, cookie, dan data dihapus |
+| Role | `role` tidak pernah dibaca dari input; `registerUser()` selalu menyimpan `user`; route admin dijaga `Auth::requireRole('admin')` di router |
+| Pesan login | Umum ("Email atau password tidak sesuai") agar tidak membocorkan email terdaftar |
+| Output | Seluruh data pengguna dilewatkan `e()` (`htmlspecialchars`) |
+
+### 13.6 Pengujian
+
+Ambil screenshot setiap skenario dan simpan di `screenshots/` (lihat `LAPORAN_PRAKTIKUM_11.md`).
+
+| No | Skenario | Hasil yang diharapkan | Status |
+|---|---|---|---|
+| 1 | Buka `auth/register` | Form registrasi tampil | ☐ |
+| 2 | Registrasi data kosong / email tidak valid | Ditolak server | ☐ |
+| 3 | Password kurang dari 8 karakter | Ditolak | ☐ |
+| 4 | Email sudah dipakai | Pesan "Email sudah terdaftar" | ☐ |
+| 5 | Registrasi valid | Tersimpan, `password_hash` berawalan `$2y$`, role `user` | ☐ |
+| 6 | Login password salah | Ditolak dengan pesan umum | ☐ |
+| 7 | Login benar | Session dibuat, dashboard tampil | ☐ |
+| 8 | Dashboard / tambah artikel tanpa login | Dialihkan ke login | ☐ |
+| 9 | Refresh dashboard | Tetap login | ☐ |
+| 10 | Logout lalu buka dashboard | Dialihkan ke login | ☐ |
+| 11 | Route tak terdaftar (`admin/rahasia`) | 404 | ☐ |
+| 12 | User biasa membuka `admin/kelola` | 403 | ☐ |
+| 13 | Admin membuka `admin/kelola` | Daftar pengguna tampil | ☐ |
+| 14 | Kirim `role=admin` pada form registrasi | Diabaikan, role tetap `user` | ☐ |
+
+### 13.7 Bukti pengujian Praktikum 11
+
+![Struktur direktori](screenshots/39-p11-struktur-direktori.png)
+![Struktur tabel users](screenshots/40-p11-tabel-users.png)
+![Kode Database](screenshots/41-p11-kode-database.png)
+![Kode Auth](screenshots/42-p11-kode-auth.png)
+![Kode index](screenshots/43-p11-kode-index.png)
+![Kode login dan register](screenshots/44-p11-kode-login-register.png)
+![Form registrasi](screenshots/45-p11-registrasi-form.png)
+![Validasi registrasi](screenshots/46-p11-registrasi-validasi.png)
+![Registrasi berhasil](screenshots/47-p11-registrasi-berhasil.png)
+![Hash password di database](screenshots/48-p11-hash-password.png)
+![Login gagal](screenshots/49-p11-login-gagal.png)
+![Login dan dashboard](screenshots/50-p11-login-dashboard.png)
+![Cookie session](screenshots/51-p11-cookie-session.png)
+![Akses tanpa login](screenshots/52-p11-akses-tanpa-login.png)
+![Sidebar](screenshots/53-p11-sidebar-login-logout.png)
+![Logout](screenshots/54-p11-logout.png)
+![Profil](screenshots/55-p11-profil.png)
+![Role user ditolak (403)](screenshots/56-p11-role-403.png)
+![Set role admin](screenshots/57-p11-set-admin-sql.png)
+![Halaman admin](screenshots/58-p11-admin-kelola.png)
+![Route 404](screenshots/59-p11-route-404.png)
+![CRUD setelah login](screenshots/60-p11-crud-setelah-login.png)
+

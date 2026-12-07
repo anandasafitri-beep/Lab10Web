@@ -75,6 +75,34 @@ class Database
         return $this->run("DELETE FROM users WHERE id = ?", "i", [$id])->affected_rows > 0;
     }
 
+    /* ---------- autentikasi (Praktikum 11) ---------- */
+
+    /** Mengambil satu user (termasuk hash) berdasarkan email; null bila tidak ada */
+    public function findUserByEmail($email)
+    {
+        return $this->one(
+            "SELECT id, nama, email, password_hash, role FROM users WHERE email = ? LIMIT 1",
+            "s", [$email]
+        );
+    }
+
+    /** Role selalu 'user'. Admin hanya bisa diatur lewat phpMyAdmin/SQL. */
+    public function registerUser($nama, $email, $passwordHash)
+    {
+        $role = "user";
+        $this->run(
+            "INSERT INTO users (nama, email, password_hash, role) VALUES (?, ?, ?, ?)",
+            "ssss", [$nama, $email, $passwordHash, $role]
+        );
+        return true;
+    }
+
+    /** Daftar user beserta role untuk halaman admin (tanpa password_hash) */
+    public function getAllUsersWithRole()
+    {
+        return $this->all("SELECT id, nama, email, role FROM users ORDER BY id");
+    }
+
     /* ---------- kategori ---------- */
     public function getAllKategori()
     {
