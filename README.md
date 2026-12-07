@@ -52,7 +52,7 @@ Pengujian pada laporan ini dijalankan di Ubuntu 24.04 dengan Apache 2.4, PHP 8.3
 
 ## 3. Instalasi
 
-1. Salin folder `lab10_php_oop` ke docroot: `C:\xampp\htdocs\` (XAMPP) atau `C:\laragon\www\` (Laragon).
+1. Salin folder `lab10_php_oop` ke docroot: `C:\xampp\htdocs\` (XAMPP) 
 2. Jalankan Apache dan MySQL.
 3. Impor `database.sql` (lihat bagian 4).
 4. Pastikan `mod_rewrite` aktif dan `AllowOverride All` berlaku untuk docroot.
@@ -422,7 +422,7 @@ UPDATE users SET role = 'admin' WHERE email = 'admin@example.com';
 
 ### 13.6 Pengujian
 
-Ambil screenshot setiap skenario dan simpan di `screenshots/` (lihat `LAPORAN_PRAKTIKUM_11.md`).
+Bukti pengujian ada di `screenshots/` (nomor 39 sampai 60, lihat bagian 13.7). Daftar URL akses ada pada dokumen terpisah `AKSES_URL.md`.
 
 | No | Skenario | Hasil yang diharapkan | Status |
 |---|---|---|---|
@@ -451,6 +451,7 @@ Ambil screenshot setiap skenario dan simpan di `screenshots/` (lihat `LAPORAN_PR
 ![Kode login dan register](screenshots/44-p11-kode-login-register.png)
 ![Form registrasi](screenshots/45-p11-registrasi-form.png)
 ![Validasi registrasi](screenshots/46-p11-registrasi-validasi.png)
+![Email ganda](screenshots/46b-p11-registrasi-email-ganda.png)
 ![Registrasi berhasil](screenshots/47-p11-registrasi-berhasil.png)
 ![Hash password di database](screenshots/48-p11-hash-password.png)
 ![Login gagal](screenshots/49-p11-login-gagal.png)

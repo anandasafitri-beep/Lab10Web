@@ -7,7 +7,7 @@ Options -Indexes -MultiViews
     # Pengayaan keamanan: folder internal dan file sensitif tidak boleh diakses langsung
     RewriteRule (^|/)\. - [F]
     RewriteRule ^(class|module|template)(/|$) - [F]
-    RewriteRule ^(config\.php|functions\.php|database\.sql|README\.md)$ - [F]
+    RewriteRule ^(config\.php|functions\.php|database(_praktikum11)?\.sql|README\.md|LAPORAN_PRAKTIKUM_11\.md|.*\.xlsx)$ - [F]
 
     RewriteCond %{REQUEST_FILENAME} !-f
     RewriteCond %{REQUEST_FILENAME} !-d
