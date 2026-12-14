@@ -34,6 +34,8 @@ $routes["auth/logout"]     = __DIR__ . "/module/auth/logout.php";
 $routes["dashboard/index"] = __DIR__ . "/module/dashboard/index.php";
 $routes["profil/index"]    = __DIR__ . "/module/profil/index.php";
 $routes["admin/kelola"]    = __DIR__ . "/module/admin/kelola.php";
+// Route Praktikum 12 (halaman pemanggil API; endpoint JSON ada di api/artikel.php)
+$routes["artikel/api-demo"] = __DIR__ . "/module/artikel/api-demo.php";
 
 // Route yang wajib login (daftar artikel & kategori tetap publik)
 $protectedRoutes = [

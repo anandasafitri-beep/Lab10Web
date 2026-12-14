@@ -22,6 +22,7 @@
 11. [Kendala dan Solusi](#11-kendala-dan-solusi)
 12. [Jawaban Pertanyaan Pemahaman](#12-jawaban-pertanyaan-pemahaman)
 13. [Praktikum 11: Autentikasi dan Manajemen Sesi](#13-praktikum-11-autentikasi-dan-manajemen-sesi)
+14. [Praktikum 12: Integrasi API, REST, JSON, dan Fetch](#14-praktikum-12-integrasi-api-rest-json-dan-fetch)
 
 ## 1. Deskripsi Project
 
@@ -215,6 +216,7 @@ Halaman tidak ditemukan (`/admin/rahasia`):
 | `dashboard/index` | GET | Login | Dashboard |
 | `profil/index` | GET | Login | Profil dari session |
 | `admin/kelola` | GET | Role `admin` | Daftar pengguna beserta role |
+| `artikel/api-demo` | GET | Publik | Halaman demo Fetch ke API (Praktikum 12) |
 | Route lain atau ID tidak ada | — | — | 404 |
 
 ## 9. Pengujian CRUD
@@ -467,3 +469,139 @@ Bukti pengujian ada di `screenshots/` (nomor 39 sampai 60, lihat bagian 13.7). D
 ![Route 404](screenshots/59-p11-route-404.png)
 ![CRUD setelah login](screenshots/60-p11-crud-setelah-login.png)
 
+## 14. Praktikum 12: Integrasi API, REST, JSON, dan Fetch
+
+Praktikum 12 menambahkan endpoint REST API untuk artikel dan halaman yang memanggilnya dengan Fetch, di project yang sama. CRUD, login, template, dan routing dari Praktikum 10 dan 11 tidak diubah (hanya ditambah satu route dan satu menu).
+
+### 14.1 Perubahan struktur
+
+```text
+lab10_php_oop/
+├── api/
+│   └── artikel.php            [BARU]   endpoint JSON (GET, POST, PUT, PATCH, DELETE)
+├── assets/
+│   ├── js/artikel-api.js      [BARU]   Fetch: ambil, kirim, dan hapus data
+│   └── style.css              [DIUBAH] gaya daftar artikel dari API
+├── class/Database.php         [DIUBAH] + getArtikelApi, getArtikelApiById, createArtikel
+├── module/artikel/api-demo.php [BARU]  halaman pemanggil API
+├── index.php                  [DIUBAH] + route artikel/api-demo
+├── template/sidebar.php       [DIUBAH] + menu "Demo API (Fetch)"
+├── .htaccess                  [DIUBAH] laporan P12 ikut diblokir dari akses langsung
+├── LAPORAN_PRAKTIKUM_12.md    [BARU]
+└── screenshots/               [BARU]   nomor 61 sampai 83
+```
+
+Tidak ada perubahan tabel, jadi `database.sql` tetap dipakai apa adanya.
+
+### 14.2 Endpoint
+
+Base URL: `http://localhost/lab10_php_oop/api/artikel.php`
+
+| Method | URL | Akses | Fungsi | Status sukses |
+|---|---|---|---|---|
+| GET | `api/artikel.php` | Publik | Daftar artikel (terbaru dulu) | 200 |
+| GET | `api/artikel.php?id=5` | Publik | Satu artikel | 200 |
+| POST | `api/artikel.php` | Login + CSRF | Tambah artikel | 201 |
+| PUT | `api/artikel.php?id=5` | Login + CSRF | Ganti seluruh data artikel | 200 |
+| PATCH | `api/artikel.php?id=5` | Login + CSRF | Ubah sebagian data | 200 |
+| DELETE | `api/artikel.php?id=5` | Login + CSRF | Hapus artikel | 200 |
+
+Method lain dijawab 405 beserta header `Allow`.
+
+### 14.3 Format request dan response
+
+Body POST dan PUT (JSON). PATCH cukup mengirim field yang diubah.
+
+```json
+{
+  "judul": "Belajar REST API dengan Fetch",
+  "isi": "Artikel ini dikirim sebagai JSON.",
+  "kategori_id": 1,
+  "status": "terbit",
+  "tag": "PHP,Keamanan"
+}
+```
+
+`judul`, `isi`, dan `kategori_id` wajib. `status` boleh `draft` (bawaan) atau `terbit`. `tag` boleh kosong.
+
+Response sukses (GET):
+
+```json
+{
+  "success": true,
+  "data": [
+    {"id": 3, "judul": "Belajar REST API dengan Fetch", "isi": "...", "kategori_id": 1,
+     "kategori": "Pemrograman", "status": "terbit", "tag": "PHP,Keamanan",
+     "dibuat_pada": "2026-12-14 11:20:31"}
+  ]
+}
+```
+
+Response sukses (POST, status 201): `{"success":true,"message":"Artikel berhasil ditambahkan","id":3}`
+
+Response gagal selalu berbentuk `{"success":false,"message":"..."}`:
+
+| Status | Kapan |
+|---|---|
+| 400 | Judul/isi kosong, kategori atau status tidak valid, ID tidak valid, body bukan JSON |
+| 401 | Belum login (tulis data) |
+| 403 | Token CSRF tidak ada atau salah |
+| 404 | Artikel dengan ID itu tidak ada |
+| 405 | Method tidak didukung |
+| 500 | Kesalahan server atau database (pesan umum, detail hanya di log) |
+
+### 14.4 Autentikasi dan CSRF
+
+- Endpoint tulis memakai session yang sama dengan aplikasi (cookie `PHPSESSID`), jadi harus login lewat `auth/login` dulu. Tanpa login, jawabannya 401 JSON, bukan redirect ke halaman login.
+- Karena memakai cookie, request tulis juga wajib membawa header `X-CSRF-Token`. Nilainya diambil dari `$_SESSION["csrf"]` dan diberikan ke JavaScript lewat atribut `data-csrf` pada halaman demo.
+- Pengguna yang sudah login boleh menulis artikel, sama seperti CRUD web pada Praktikum 11 (belum ada pembatasan per pemilik atau role).
+
+### 14.5 Cara menjalankan
+
+1. Pastikan Praktikum 10 dan 11 sudah berjalan (database `latihan_oop`, `config.php`, `RewriteBase` di `.htaccess`).
+2. Buka `http://localhost/lab10_php_oop/api/artikel.php` dan pastikan keluar JSON.
+3. Daftar dan login lewat `auth/register` dan `auth/login`.
+4. Buka `http://localhost/lab10_php_oop/artikel/api-demo` (atau menu **Demo API (Fetch)**), isi form, lalu klik Simpan Artikel.
+5. Untuk menguji PUT, PATCH, dan DELETE gunakan Postman/Thunder Client dengan cookie sesi dan header `X-CSRF-Token`, atau tombol Hapus pada halaman demo.
+
+### 14.6 Pengujian
+
+| No | Skenario | Hasil yang diharapkan | Status |
+|---|---|---|---|
+| 1 | GET endpoint artikel | 200 dan JSON daftar artikel | ✔ |
+| 2 | GET saat tabel kosong | `data` berupa array kosong | ✔ |
+| 3 | POST tanpa judul/isi | 400 dan pesan validasi | ✔ |
+| 4 | POST tanpa login | 401 dan JSON, bukan redirect | ✔ |
+| 5 | POST valid setelah login | 201 dan data tersimpan | ✔ |
+| 6 | Method tidak didukung | 405 | ✔ |
+| 7 | Database tidak tersedia | 500 dengan pesan umum | ✔ |
+| 8 | Fetch gagal jaringan | Pesan error terlihat di halaman | ✔ |
+| 9 | Data berisi karakter HTML | Tampil sebagai teks | ✔ |
+| 10 | PUT, PATCH, DELETE, CSRF salah | 200 / 200 / 200 / 403 | ✔ |
+| 11 | CRUD dan login Praktikum 10–11 | Tetap berjalan | ✔ |
+
+### 14.7 Bukti pengujian Praktikum 12
+
+![Struktur direktori](screenshots/61-p12-struktur-direktori.png)
+![Kode api/artikel.php bagian 1](screenshots/62-p12-kode-api-artikel-bagian1.png)
+![Kode api/artikel.php bagian 2](screenshots/63-p12-kode-api-artikel-bagian2.png)
+![Kode Database](screenshots/64-p12-kode-database.png)
+![Kode Fetch](screenshots/65-p12-kode-fetch-js.png)
+![Kode halaman demo dan route](screenshots/66-p12-kode-demo-route.png)
+![JSON daftar artikel](screenshots/67-p12-json-get-daftar.png)
+![JSON 404](screenshots/68-p12-json-404.png)
+![JSON tabel kosong](screenshots/69-p12-json-tabel-kosong.png)
+![Halaman demo memuat daftar](screenshots/70-p12-demo-memuat-daftar.png)
+![Empty state](screenshots/71-p12-demo-empty-state.png)
+![Error state](screenshots/72-p12-demo-error-state.png)
+![POST tanpa login](screenshots/73-p12-post-tanpa-login.png)
+![POST validasi gagal](screenshots/74-p12-post-validasi-gagal.png)
+![POST berhasil](screenshots/75-p12-post-berhasil.png)
+![Data tersimpan di database](screenshots/76-p12-db-bukti-tersimpan.png)
+![Karakter HTML tampil sebagai teks](screenshots/77-p12-xss-sebagai-teks.png)
+![Hapus lewat Fetch](screenshots/78-p12-hapus-via-fetch.png)
+![Network](screenshots/79-p12-network-tab.png)
+![Tabel hasil uji](screenshots/80-p12-tabel-hasil-uji.png)
+![Database tidak tersedia](screenshots/81-p12-db-down-500.png)
+![CRUD Praktikum 10-11 tetap jalan](screenshots/82-p12-crud-p10-p11-utuh.png)
+![Route lama tetap diproteksi](screenshots/83-p12-route-lama-tetap-diproteksi.png)

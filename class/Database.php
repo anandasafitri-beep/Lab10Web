@@ -174,6 +174,40 @@ class Database
         return $this->run("DELETE FROM artikel WHERE id = ?", "i", [$id])->affected_rows > 0;
     }
 
+    /* ---------- API artikel (Praktikum 12) ---------- */
+
+    /** Daftar artikel lengkap (termasuk isi) untuk respons JSON, terbaru lebih dulu */
+    public function getArtikelApi()
+    {
+        return $this->all(
+            "SELECT a.id, a.judul, a.isi, a.kategori_id, k.nama AS kategori,
+                    a.status, a.tag, a.dibuat_pada
+             FROM artikel a JOIN kategori k ON k.id = a.kategori_id
+             ORDER BY a.id DESC"
+        );
+    }
+
+    /** Satu artikel lengkap untuk GET api/artikel.php?id=... */
+    public function getArtikelApiById($id)
+    {
+        return $this->one(
+            "SELECT a.id, a.judul, a.isi, a.kategori_id, k.nama AS kategori,
+                    a.status, a.tag, a.dibuat_pada
+             FROM artikel a JOIN kategori k ON k.id = a.kategori_id
+             WHERE a.id = ?",
+            "i", [$id]
+        );
+    }
+
+    /** Menyimpan artikel baru dan mengembalikan id barunya */
+    public function createArtikel($judul, $kategoriId, $status, $tag, $isi)
+    {
+        return (int)$this->run(
+            "INSERT INTO artikel (judul, kategori_id, status, tag, isi) VALUES (?, ?, ?, ?, ?)",
+            "sisss", [$judul, $kategoriId, $status, $tag, $isi]
+        )->insert_id;
+    }
+
     public function close()
     {
         $this->conn->close();

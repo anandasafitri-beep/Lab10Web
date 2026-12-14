@@ -19,6 +19,7 @@
 
 <strong>Artikel</strong>
 <a href="<?= e(url("artikel/index")) ?>">Daftar Artikel</a>
+<a href="<?= e(url("artikel/api-demo")) ?>">Demo API (Fetch)</a>
 <?php if (Auth::check()): ?><a href="<?= e(url("artikel/tambah")) ?>">Tambah Artikel</a><?php endif; ?>
 <strong>Kategori</strong>
 <a href="<?= e(url("kategori/index")) ?>">Daftar Kategori</a>
