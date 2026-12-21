@@ -1,20 +1,17 @@
-<?php $daftar = $db->getAllArtikel(); ?>
 <h2>Daftar Artikel</h2>
+<?php if (Auth::check()): ?>
 <p><a class="tombol" href="<?= e(url("artikel/tambah")) ?>">Tambah Artikel</a></p>
-<table>
-<tr><th>No</th><th>Judul</th><th>Kategori</th><th>Status</th><th>Tag</th><th>Aksi</th></tr>
-<?php foreach ($daftar as $i => $a): ?>
-<tr>
-    <td><?= $i + 1 ?></td>
-    <td><?= e($a["judul"]) ?></td>
-    <td><?= e($a["kategori"]) ?></td>
-    <td><?= e(ucfirst($a["status"])) ?></td>
-    <td><?= e(str_replace(",", ", ", $a["tag"])) ?></td>
-    <td class="aksi">
-        <a href="<?= e(url("artikel/ubah?id=" . $a["id"])) ?>">Ubah</a>
-        <?= tombolHapus("artikel/hapus", $a["id"]) ?>
-    </td>
-</tr>
-<?php endforeach; ?>
-<?php if (!$daftar): ?><tr><td colspan="6">Belum ada artikel.</td></tr><?php endif; ?>
-</table>
+<?php endif; ?>
+
+<section id="list-app"
+         data-api="<?= e(url("api/artikel-list.php")) ?>"
+         data-base="<?= e(url("artikel/")) ?>"
+         data-csrf="<?= e($_SESSION["csrf"]) ?>"
+         data-login="<?= Auth::check() ? "1" : "0" ?>">
+    <label for="keyword">Cari artikel</label>
+    <input type="search" id="keyword" placeholder="Ketik judul artikel..." autocomplete="off" maxlength="200">
+    <p id="status" aria-live="polite"></p>
+    <div id="article-list"></div>
+    <nav id="pagination" aria-label="Navigasi halaman"></nav>
+</section>
+<script src="<?= e(url("assets/js/artikel-list.js")) ?>" defer></script>

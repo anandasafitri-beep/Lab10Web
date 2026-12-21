@@ -1,607 +1,322 @@
-# Lab10Web — Praktikum 10: PHP OOP dan Framework Modular
+# Laporan Praktikum 13: Testing, Debugging, Evaluasi Performa dan Usability
 
 | | |
 |---|---|
-| Nama | _Ananda Safitri_ |
-| NIM | _312510257_ |
-| Kelas | _I251C_ |
+| Nama | Ananda Safitri |
+| NIM | 312510257 |
+| Kelas | I251C |
 | Mata Kuliah | Pemrograman Web |
+| Program Studi | S1 Teknik Informatika, Universitas Pelita Bangsa |
+| Project | `lab10_php_oop` |
+
+Laporan Praktikum 10–12 ada di [README_P10-P12.md](README_P10-P12.md).
 
 ## Daftar Isi
 
-1. [Deskripsi Project](#1-deskripsi-project)
-2. [Kebutuhan Perangkat](#2-kebutuhan-perangkat)
-3. [Instalasi](#3-instalasi)
-4. [Konfigurasi Database](#4-konfigurasi-database)
-5. [Struktur Folder](#5-struktur-folder)
-6. [Praktik dan Latihan](#6-praktik-dan-latihan)
-7. [Aplikasi Modular](#7-aplikasi-modular-tugas-integrasi-utama)
-8. [Daftar Route](#8-daftar-route)
-9. [Pengujian CRUD](#9-pengujian-crud)
-10. [Langkah dan Hasil Pengujian](#10-langkah-dan-hasil-pengujian)
-11. [Kendala dan Solusi](#11-kendala-dan-solusi)
-12. [Jawaban Pertanyaan Pemahaman](#12-jawaban-pertanyaan-pemahaman)
-13. [Praktikum 11: Autentikasi dan Manajemen Sesi](#13-praktikum-11-autentikasi-dan-manajemen-sesi)
-14. [Praktikum 12: Integrasi API, REST, JSON, dan Fetch](#14-praktikum-12-integrasi-api-rest-json-dan-fetch)
+1. [Deskripsi Aplikasi](#1-deskripsi-aplikasi-dan-fitur-yang-diuji)
+2. [Lingkungan Pengujian](#2-lingkungan-pengujian)
+3. [Test Case dan Hasil](#3-test-case-hasil-aktual-dan-bukti)
+4. [Temuan Debugging](#4-temuan-debugging)
+5. [Audit Performa](#5-audit-performa)
+6. [Evaluasi Usability](#6-evaluasi-usability)
+7. [Pagination dan Pencarian AJAX](#7-pagination-dan-pencarian-ajax)
+8. [Analisis Prioritas](#8-analisis-prioritas-dan-rekomendasi)
+9. [Jawaban Refleksi](#9-jawaban-pertanyaan-refleksi)
+10. [Kesimpulan](#10-kesimpulan-dan-lampiran)
 
-## 1. Deskripsi Project
+## 1. Deskripsi Aplikasi dan Fitur yang Diuji
 
-Project ini menerapkan Object-Oriented Programming (OOP) pada PHP: class, object, property, method, constructor, dan visibility. Class `Form` dan `Database` dipakai sebagai class library pada aplikasi CRUD modular (artikel, kategori, dan user) yang memiliki front controller, routing whitelist, template bersama, halaman 404, dan URL rewrite melalui `.htaccess`.
+Aplikasi modular PHP OOP untuk mengelola artikel, kategori, dan user. Fitur yang diuji: login, logout, proteksi halaman, CRUD artikel, REST API artikel, serta pagination dan pencarian AJAX (baru pada praktikum ini).
 
-Aplikasi CRUD pada project ini dibuat langsung di dalam struktur modular.
+## 2. Lingkungan Pengujian
 
-### Pengembangan dari contoh di modul
-
-| Perubahan | Alasan |
+| Komponen | Keterangan |
 |---|---|
-| `Form` mendukung `date`, `email`, `required`, nilai default, hidden field, pesan error, dan isi ulang input | Latihan 2 dan Pengayaan B |
-| `Database` memiliki method prepared statement untuk user, kategori, dan artikel | Tugas integrasi dan Pengayaan C |
-| `Database` menangkap `mysqli_sql_exception` | PHP 8.1+ melempar exception saat koneksi gagal |
-| Router menampung output modul dengan `ob_start()` | Redirect dan status 404 tetap bisa dikirim sebelum template tampil |
-| Route `hapus` hanya menerima POST dengan token CSRF | Mencegah data terhapus lewat tautan |
-| Akses langsung ke `class/`, `module/`, `template/`, `config.php`, dan file internal ditolak (403) | Keamanan |
-| File bantu `functions.php` | Fungsi yang dipakai berulang oleh modul |
+| Sistem operasi | Ubuntu 24.04 (localhost) |
+| Web server | Apache 2.4.58, `mod_rewrite` dan `mod_deflate` aktif |
+| PHP | 8.3.6 |
+| Database | MariaDB 10.11.14 |
+| Browser uji fungsional | Firefox 153.7 ESR + Developer Tools |
+| Audit performa | Lighthouse 12.2.1 (Chromium headless, pengaturan bawaan mobile) |
+| Cara eksekusi | Skrip otomatis (Selenium), screenshot diambil saat aplikasi berjalan |
+| Tanggal | 21 Desember 2026 |
+| Data uji | 152 artikel dan 1 akun uji khusus |
 
-## 2. Kebutuhan Perangkat
+## 3. Test Case, Hasil Aktual, dan Bukti
 
-- PHP 8.0 atau lebih baru dengan ekstensi `mysqli` dan `mbstring`
-- Apache dengan `mod_rewrite` (XAMPP atau Laragon)
-- MySQL atau MariaDB
-- Browser dan Visual Studio Code
+| ID | Fitur | Langkah / data uji | Hasil yang diharapkan | Hasil aktual | Status |
+|---|---|---|---|---|---|
+| TC-01 | Login valid | Login dengan akun uji | Masuk ke dashboard | Masuk ke dashboard, pesan "Login berhasil" | PASS |
+| TC-02 | Login tidak valid | Password salah | Ditolak, pesan umum | "Email atau password tidak sesuai." | PASS |
+| TC-03 | Akses tanpa sesi | Buka `dashboard/index` | Dialihkan ke login | Dialihkan, "Silakan login terlebih dahulu." | PASS |
+| TC-04 | Logout | Logout lalu tombol Back | Halaman terlindungi tidak terbuka | Tetap di halaman login | PASS |
+| TC-05 | Validasi form | Simpan form artikel kosong | Data tidak disimpan | Pesan validasi tampil, jumlah tetap 152 | PASS |
+| TC-06 | Create | Tambah "Uji Coba Praktikum 13" | Data tersimpan | Tampil di urutan pertama, total 153 | PASS |
+| TC-07 | Update | Ubah judul | Perubahan tersimpan | Judul baru tampil | PASS |
+| TC-08 | Delete | Hapus data uji TC-06 | Ada konfirmasi, data hilang | Konfirmasi muncul, total kembali 152 | PASS |
+| TC-09 | API berhasil | `GET api/artikel.php?id=1` | 200 dan JSON | 200, `application/json` | PASS |
+| TC-10 | API gagal | `GET api/artikel.php?id=999999` | Error aman | 404, "Artikel tidak ditemukan" | PASS |
 
-Pengujian pada laporan ini dijalankan di Ubuntu 24.04 dengan Apache 2.4, PHP 8.3, dan MariaDB.
+### Bukti
 
-## 3. Instalasi
+**TC-01 Login valid**
+![TC-01](screenshots/p13/tc01-login-berhasil.png)
 
-1. Salin folder `lab10_php_oop` ke docroot: `C:\xampp\htdocs\` (XAMPP) 
-2. Jalankan Apache dan MySQL.
-3. Impor `database.sql` (lihat bagian 4).
-4. Pastikan `mod_rewrite` aktif dan `AllowOverride All` berlaku untuk docroot.
-5. Buka `http://localhost/lab10_php_oop/`.
+**TC-02 Login tidak valid**
+![TC-02](screenshots/p13/tc02-login-gagal.png)
 
-Jika nama folder berbeda, ubah `RewriteBase` pada `.htaccess`.
+**TC-03 Akses tanpa sesi**
+![TC-03](screenshots/p13/tc03-akses-tanpa-login.png)
 
-## 4. Konfigurasi Database
+**TC-04 Logout, lalu Back**
+![Logout](screenshots/p13/tc04a-logout.png)
+![Back](screenshots/p13/tc04b-back-setelah-logout.png)
 
-Impor lewat phpMyAdmin (menu **Import**, pilih `database.sql`) atau terminal:
+**TC-05 Validasi form**
+![TC-05](screenshots/p13/tc05-validasi-kosong.png)
 
-```bash
-mysql -u root < database.sql
-```
+**TC-06 Create**
+![TC-06](screenshots/p13/tc06-create.png)
 
-Script membuat database `latihan_oop`, tabel `users`, `kategori`, `artikel`, serta data contoh. Sesuaikan `config.php`:
+**TC-07 Update**
+![TC-07](screenshots/p13/tc07-update.png)
 
-```php
-$config = [
-    "host" => "localhost",
-    "username" => "root",
-    "password" => "",
-    "db_name" => "latihan_oop"
-];
-```
+**TC-08 Delete**
+![TC-08](screenshots/p13/tc08-delete.png)
 
-> Akun `root` tanpa password hanya untuk komputer lokal. Jangan mengunggah kredensial produksi ke repository publik.
+**TC-09 API berhasil**
+![TC-09](screenshots/p13/tc09-api-berhasil.png)
 
-## 5. Struktur Folder
+**TC-10 API gagal**
+![TC-10](screenshots/p13/tc10-api-gagal.png)
 
-![Struktur direktori](screenshots/31-struktur-direktori.png)
+## 4. Temuan Debugging
 
-| Bagian | Tanggung jawab |
+### Temuan 1: `%` dan `_` dianggap wildcard
+
+- **Gejala:** mencari `%` menampilkan seluruh 152 data.
+- **Penyebab:** prepared statement mencegah SQL injection, tetapi `%` dan `_` tetap bermakna khusus di dalam `LIKE`.
+- **Perbaikan:** method `polaLike()` di `class/Database.php` memakai `addcslashes($keyword, "%_\\")`.
+- **Uji ulang:** `%` dan `_` menghasilkan 0 data (PASS).
+
+Sebelum:
+![Sebelum](screenshots/p13/x1-wildcard-sebelum.png)
+
+Sesudah:
+![Persen](screenshots/p13/x1-wildcard-perbaikan.png)
+![Garis bawah](screenshots/p13/x1b-underscore-perbaikan.png)
+
+### Temuan 2: halaman di luar rentang
+
+- **Gejala:** `?page=999` mengembalikan data kosong dengan `current_page: 999`.
+- **Penyebab:** nomor halaman tidak dibandingkan dengan `total_pages`.
+- **Perbaikan:** `$page = min($page, max(1, $totalPages));`
+- **Uji ulang:** `page=999` menjadi halaman 16; `page=-5` dan `page=abc` menjadi halaman 1 (PASS).
+
+| Sebelum | Sesudah |
 |---|---|
-| `index.php` | Front controller dan router |
-| `config.php` | Konfigurasi koneksi database |
-| `class/` | Class library (`Form`, `Database`, `Mahasiswa`, `Produk`) |
-| `module/` | Halaman fitur per modul |
-| `template/` | Header, sidebar, dan footer |
-| `assets/` | CSS |
-| `.htaccess` | URL rewrite dan pembatasan akses |
-| `screenshots/` | Bukti hasil praktikum |
+| ![Sebelum](screenshots/p13/x3-page-999-sebelum.png) | ![Sesudah](screenshots/p13/x3-page-999-perbaikan.png) |
 
-## 6. Praktik dan Latihan
+### Temuan 3: tombol Ubah/Hapus terlihat oleh tamu
 
-Semua alamat diawali `http://localhost/lab10_php_oop/`.
+- **Gejala:** pengunjung yang belum login melihat tombol Tambah, Ubah, dan Hapus.
+- **Penyebab:** view tidak memeriksa status login (route tetap terproteksi).
+- **Perbaikan:** tombol hanya dibuat jika `Auth::check()` bernilai benar.
 
-### 6.1 Class Mobil — `mobil.php`
-
-Dua object dibuat dari satu class. Mengubah warna `$mobilA` tidak mengubah `$mobilB`.
-
-![Kode class Mobil](screenshots/32-kode-class-mobil.png)
-![Hasil class Mobil](screenshots/01-class-mobil.png)
-
-### 6.2 Latihan 1: Class dan Object — `mahasiswa.php`
-
-Class `Mahasiswa` memiliki property `nim`, `nama`, `programStudi`, constructor, `tampilkanData()`, dan `ubahProgramStudi()`. Hanya object kedua yang diubah, sehingga terbukti setiap object independen.
-
-![Latihan 1](screenshots/02-latihan1-mahasiswa.png)
-
-### 6.3 Class Form
-
-![Kode class Form](screenshots/33-kode-class-form.png)
-
-Penggunaan class Form:
-
-![Kode penggunaan Form](screenshots/34-kode-penggunaan-form.png)
-
-### 6.4 Latihan 2: Pengembangan Form — `form_input.php`
-
-Form memiliki field tanggal lahir, atribut `required`, dan nilai default pada select serta textarea. Data diterima `proses_form.php`, divalidasi di server, lalu ditampilkan dengan escaping HTML. Password disamarkan.
-
-| Form awal | Form terisi |
+| Sebelum | Sesudah |
 |---|---|
-| ![Form](screenshots/03-latihan2-form.png) | ![Form terisi](screenshots/04-latihan2-form-terisi.png) |
+| ![Sebelum](screenshots/p13/t1-daftar-lama-sebagai-tamu.png) | ![Sesudah](screenshots/p13/t1-daftar-baru-sebagai-tamu.png) |
 
-Hasil POST (tag `<b>` tampil sebagai teks, checkbox mengirim dua nilai):
+### Temuan 4: `favicon.ico` 404
 
-![Hasil POST](screenshots/05-latihan2-hasil-post.png)
+Tab Network menunjukkan request `favicon.ico` berstatus 404. Diperbaiki dengan `<link rel="icon" href="data:,">` di `template/header.php`.
 
-### 6.5 Class Database dan Koneksi — `test_koneksi.php`
+### Regression testing
 
-![Kode class Database](screenshots/35-kode-class-database.png)
+Setelah perbaikan wildcard, halaman di luar rentang, dan favicon, TC-01 sampai TC-08 serta AJ-01 sampai AJ-08 dijalankan ulang dan hasilnya tetap PASS.
 
-Koneksi berhasil:
+## 5. Audit Performa
 
-![Koneksi berhasil](screenshots/06-koneksi-database.png)
+Lighthouse dijalankan 3 kali per halaman pada kondisi yang sama; angka di bawah adalah nilai yang mewakili. "Sebelum" berarti daftar artikel dirender seluruhnya oleh server.
 
-Koneksi gagal (MariaDB sengaja dimatikan):
+### 5.1 Dua halaman (152 artikel)
 
-![Koneksi gagal](screenshots/38-koneksi-gagal.png)
-
-### 6.6 Latihan 3: Operasi Database — `latihan_database.php`
-
-Insert berhasil:
-
-![Insert](screenshots/07-latihan3-insert.png)
-
-Insert gagal karena email duplikat:
-
-![Gagal](screenshots/08-latihan3-gagal.png)
-
-Delete berhasil:
-
-![Delete](screenshots/09-latihan3-delete.png)
-
-**Mengapa input tidak boleh digabungkan langsung ke string SQL?** Input dapat berisi potongan perintah SQL yang mengubah arti query (SQL injection), misalnya membaca atau menghapus data. Prepared statement mengirim struktur query dan nilai secara terpisah, sehingga input diperlakukan sebagai data.
-
-### 6.7 Integrasi Form dan Database — `tambah_user.php`
-
-![Integrasi Form dan Database](screenshots/10-integrasi-form-database.png)
-
-### 6.8 Pengayaan A: Class Produk — `produk.php`
-
-Property bersifat `private`. Perubahan hanya lewat `ubahHarga()` dan `tambahStok()`, yang menolak nilai negatif.
-
-![Class Produk](screenshots/11-pengayaan-produk.png)
-
-## 7. Aplikasi Modular (Tugas Integrasi Utama)
-
-### Alur kerja
-
-```text
-Browser -> Apache + .htaccess -> index.php (router)
-        -> class library -> whitelist route -> module/<modul>/<halaman>.php
-        -> template header + konten + footer -> Response HTML
-```
-
-### Template
-
-![Kode template](screenshots/36-kode-template.png)
-
-### Routing
-
-![Kode router dan htaccess](screenshots/37-kode-routing.png)
-
-Halaman tidak ditemukan (`/admin/rahasia`):
-
-![404](screenshots/29-routing-404.png)
-
-## 8. Daftar Route
-
-| URL (setelah `/lab10_php_oop/`) | Metode | Akses | Fungsi |
+| Indikator | Login | Daftar Artikel (sesudah) | Catatan |
 |---|---|---|---|
-| _(kosong)_ atau `artikel/index` | GET | Publik | Daftar artikel |
-| `artikel/tambah` | GET, POST | Login | Tambah artikel |
-| `artikel/ubah?id=1` | GET, POST | Login | Ubah artikel |
-| `artikel/hapus` | POST | Login | Hapus artikel |
-| `kategori/index` | GET | Publik | Daftar kategori |
-| `kategori/tambah` | GET, POST | Login | Tambah kategori |
-| `kategori/ubah?id=1` | GET, POST | Login | Ubah kategori |
-| `kategori/hapus` | POST | Login | Hapus kategori |
-| `user/index` | GET | Login | Daftar user |
-| `user/tambah` | GET, POST | Login | Tambah user |
-| `user/ubah?id=1` | GET, POST | Login | Ubah user |
-| `user/hapus` | POST | Login | Hapus user |
-| `auth/register` | GET, POST | Publik | Registrasi (role selalu `user`) |
-| `auth/login` | GET, POST | Publik | Login |
-| `auth/logout` | POST | Login | Logout (GET hanya dialihkan) |
-| `dashboard/index` | GET | Login | Dashboard |
-| `profil/index` | GET | Login | Profil dari session |
-| `admin/kelola` | GET | Role `admin` | Daftar pengguna beserta role |
-| `artikel/api-demo` | GET | Publik | Halaman demo Fetch ke API (Praktikum 12) |
-| Route lain atau ID tidak ada | — | — | 404 |
-
-## 9. Pengujian CRUD
-
-### Artikel
-
-**Read**
-![Daftar artikel](screenshots/12-artikel-index.png)
-
-**Form tambah**
-![Tambah artikel](screenshots/13-artikel-tambah-form.png)
-
-**Validasi server (input tidak hilang)**
-![Validasi](screenshots/14-artikel-validasi.png)
-
-**Create, dengan tanda kutip dan karakter khusus**
-![Create](screenshots/15-artikel-create-sukses.png)
-
-**Form ubah terisi data lama**
-![Form ubah](screenshots/16-artikel-ubah-form.png)
-
-**Update**
-![Update](screenshots/17-artikel-update-sukses.png)
-
-**Delete**
-![Delete](screenshots/18-artikel-delete-sukses.png)
-
-### Kategori (Pengayaan D)
-
-**Read**
-![Daftar kategori](screenshots/19-kategori-index.png)
-
-**Create**
-![Create kategori](screenshots/20-kategori-create.png)
-
-**Form ubah**
-![Ubah kategori](screenshots/21-kategori-ubah-form.png)
-
-**Update**
-![Update kategori](screenshots/22-kategori-update.png)
-
-**Delete ditolak karena kategori masih dipakai artikel**
-![Hapus ditolak](screenshots/23-kategori-hapus-ditolak.png)
-
-### User
-
-**Read**
-![Daftar user](screenshots/24-user-index.png)
-
-**Validasi email**
-![Validasi user](screenshots/25-user-validasi.png)
-
-**Create**
-![Create user](screenshots/26-user-create.png)
-
-**Update**
-![Update user](screenshots/27-user-update.png)
-
-**Delete**
-![Delete user](screenshots/28-user-delete.png)
-
-### Tampilan layar kecil
-
-<img src="screenshots/30-tampilan-mobile.png" alt="Tampilan mobile" width="320">
-
-## 10. Langkah dan Hasil Pengujian
-
-| No | Langkah | Hasil yang diharapkan | Status |
-|---|---|---|---|
-| 1 | Buka `mobil.php`, `mahasiswa.php`, `produk.php` | Object tampil dan independen; harga negatif ditolak | Berhasil |
-| 2 | Kirim `form_input.php` | Semua jenis input diterima dan di-escape | Berhasil |
-| 3 | Buka `test_koneksi.php` saat database hidup dan mati | Pesan berhasil / gagal | Berhasil |
-| 4 | Insert, email duplikat, delete pada `latihan_database.php` | Pesan sesuai hasil | Berhasil |
-| 5 | CRUD artikel, kategori, user | Data di database berubah sesuai aksi | Berhasil |
-| 6 | Input kutip, `<script>`, teks mirip SQL, emoji | Tersimpan utuh dan tampil sebagai teks | Berhasil |
-| 7 | Kirim form tidak lengkap / email salah | Pesan error, input tetap ada | Berhasil |
-| 8 | Hapus kategori yang dipakai | Ditolak dengan pesan | Berhasil |
-| 9 | Hapus via GET atau token CSRF palsu | Data tidak terhapus | Berhasil |
-| 10 | Buka `admin/rahasia` dan `artikel/ubah?id=999` | HTTP 404 | Berhasil |
-| 11 | Buka `config.php`, `class/Database.php`, file modul | HTTP 403 | Berhasil |
-
-## 11. Kendala dan Solusi
-
-| Kendala | Solusi |
-|---|---|
-| Contoh router memuat header sebelum modul, sehingga redirect setelah simpan berisiko gagal (`headers already sent`) | Output modul ditampung dengan `ob_start()`, template dikirim belakangan |
-| PHP 8.1+ melempar `mysqli_sql_exception`, sehingga pengecekan `connect_error` saja tidak cukup | Koneksi dibungkus `try/catch` dan diubah menjadi `RuntimeException` |
-| Email atau nama kategori duplikat menimbulkan exception | Kode error 1062 ditangkap dan ditampilkan sebagai pesan |
-| Kategori yang dipakai artikel tidak bisa dihapus (foreign key) | Kode error 1451 ditangkap dan diberi pesan penjelasan |
-| `required` pada setiap checkbox akan mewajibkan semua kotak dicentang | `required` tidak dipasang pada checkbox; validasi dilakukan di server bila wajib |
-| Saat diuji, `functions.php` masih bisa dibuka langsung | Ditambahkan ke aturan penolakan di `.htaccess` |
-| Pada MariaDB Linux, akun `root` memakai autentikasi socket sehingga PHP di Apache tidak bisa login tanpa password | Metode autentikasi `root` lokal disesuaikan agar sama seperti bawaan XAMPP |
-
-## 12. Jawaban Pertanyaan Pemahaman
-
-**1. Perbedaan class dan object.**
-Class adalah cetak biru yang mendefinisikan property dan method. Object adalah instance nyata dari class. Contoh: `Mobil` adalah class, sedangkan `$mobilA = new Mobil()` dan `$mobilB = new Mobil("Hijau", "Toyota", 250000000)` adalah dua object dengan data berbeda.
-
-**2. Fungsi constructor dan kapan `__construct()` dijalankan.**
-Constructor menyiapkan keadaan awal object, misalnya mengisi property. `__construct()` dijalankan otomatis saat object dibuat dengan `new`.
-
-**3. Perbedaan public, private, dan protected.**
-`public` dapat diakses dari dalam dan luar class. `private` hanya dari class yang mendeklarasikannya. `protected` dari class itu sendiri dan class turunannya.
-
-**4. Fungsi `$this`.**
-`$this` merujuk pada object yang sedang menjalankan method, sehingga property dan method miliknya dapat diakses, misalnya `$this->warna`.
-
-**5. Mengapa class library tidak menghasilkan halaman saat dibuka?**
-File class hanya berisi deklarasi. Tidak ada object yang dibuat atau method yang dipanggil untuk mencetak output.
-
-**6. Alur penggunaan class Form.**
-Muat file dengan `require_once`, buat object `new Form(action, teksTombol)`, daftarkan field dengan `addField()`, lalu panggil `displayForm()` di bagian HTML.
-
-**7. Tanggung jawab class Database.**
-Membuat koneksi, mengatur charset, menjalankan operasi baca, tambah, ubah, hapus, dan menutup koneksi.
-
-**8. Mengapa konfigurasi dipisahkan?**
-Pengaturan dapat diganti tanpa mengubah kode class, tiap lingkungan dapat memiliki konfigurasi sendiri, dan kredensial lebih mudah dijaga agar tidak ikut dipublikasikan.
-
-**9. Perbedaan module dan template.**
-Module berisi fitur atau konten suatu halaman. Template berisi komponen layout bersama (header, sidebar, footer) yang membungkus konten module.
-
-**10. Fungsi `index.php` sebagai front controller.**
-Menjadi satu gerbang masuk request: memuat class, memulai session, membaca URL, memilih route, dan menyusun respons.
-
-**11. Bagaimana `.htaccess` meneruskan URL ke `index.php`?**
-Jika URL bukan file (`!-f`) dan bukan folder (`!-d`) yang ada, `RewriteRule ^(.*)$ index.php/$1 [QSA,L]` meneruskannya ke `index.php`. Path tersedia di `PATH_INFO`, query string dipertahankan oleh `QSA`.
-
-**12. Mengapa router perlu whitelist?**
-Agar hanya file yang direncanakan yang dapat dijalankan. Membentuk path file langsung dari URL membuka peluang pemanggilan file lain.
-
-**13. Risiko SQL injection dan peran prepared statement.**
-Penyerang dapat menyisipkan perintah SQL untuk membaca, mengubah, atau menghapus data, atau melewati autentikasi. Prepared statement memisahkan query dari nilai (`?` dan `bind_param`), sehingga nilai tidak dieksekusi sebagai SQL. Nama tabel dan kolom tidak bisa menjadi parameter, jadi harus dibatasi dengan whitelist.
-
-**14. Alur request hingga konten tampil.**
-Browser meminta `/lab10_php_oop/artikel/tambah` → Apache menerapkan rewrite → `index.php` memuat class dan membaca `PATH_INFO` → route `artikel/tambah` dicocokkan dengan whitelist → module dijalankan memakai `Form` dan `Database` → konten dibungkus header dan footer → HTML dikirim ke browser.
-
-## 13. Praktikum 11: Autentikasi dan Manajemen Sesi
-
-Praktikum 11 menambahkan registrasi, login, logout, session, dan pembatasan akses ke project di atas tanpa mengubah CRUD, class `Form`, class `Database`, template, maupun routing whitelist.
-
-### 13.1 Perubahan struktur
-
-```text
-lab10_php_oop/
-├── index.php                  [DIUBAH] muat Auth, route baru, protectedRoutes, roleRoutes
-├── database.sql               [DIUBAH] tabel users + password_hash, role
-├── database_praktikum11.sql   [BARU]   migrasi untuk database yang sudah ada
-├── class/
-│   ├── Database.php           [DIUBAH] + findUserByEmail, registerUser, getAllUsersWithRole
-│   └── Auth.php               [BARU]
-├── module/
-│   ├── auth/                  [BARU]   register.php, login.php, logout.php
-│   ├── dashboard/index.php    [BARU]
-│   ├── profil/index.php       [BARU]
-│   ├── admin/kelola.php       [BARU]   khusus role admin
-│   └── user/hapus.php         [DIUBAH] tidak boleh menghapus akun yang sedang login
-├── template/sidebar.php       [DIUBAH] menu sesuai status login dan role
-└── assets/style.css           [DIUBAH] gaya tombol logout di sidebar
-```
-
-### 13.2 Skema tabel `users`
-
-| Kolom | Tipe | Keterangan |
-|---|---|---|
-| `id` | INT, AUTO_INCREMENT, PRIMARY KEY | |
-| `nama` | VARCHAR(100), NOT NULL | |
-| `email` | VARCHAR(120), NOT NULL, UNIQUE | |
-| `password_hash` | VARCHAR(255), **NULL** | Hasil `password_hash()`. Boleh NULL agar CRUD user lama (tanpa password) tetap jalan; akun tanpa hash tidak bisa login |
-| `role` | VARCHAR(20), NOT NULL, DEFAULT `'user'` | `user` atau `admin` |
-
-Database baru: impor `database.sql`. Database lama: jalankan `database_praktikum11.sql` satu kali di phpMyAdmin.
-
-### 13.3 Akun uji
-
-Tidak ada password asli yang disimpan di repository. Buat akun lewat `auth/register`, lalu jadikan admin lewat phpMyAdmin (form registrasi publik tidak menyediakan pilihan role):
-
-```sql
-UPDATE users SET role = 'admin' WHERE email = 'admin@example.com';
-```
-
-| Email | Password | Role |
-|---|---|---|
-| `admin@example.com` | _dibuat sendiri saat registrasi_ | admin (diubah lewat SQL) |
-| `user@example.com` | _dibuat sendiri saat registrasi_ | user |
-
-### 13.4 Langkah menjalankan
-
-1. Salin folder ke `htdocs` (XAMPP) atau `www` (Laragon), jalankan Apache dan MySQL.
-2. Impor `database.sql` (database baru) atau jalankan `database_praktikum11.sql` (database lama).
-3. Sesuaikan `config.php` dan `RewriteBase` pada `.htaccess` bila nama folder berbeda.
-4. Buka `http://localhost/lab10_php_oop/auth/register`, daftar, lalu login.
-
-### 13.5 Ringkasan keamanan
-
-| Aspek | Penerapan |
-|---|---|
-| Password | `password_hash(PASSWORD_DEFAULT)` dan `password_verify()`; hash tidak disimpan ke session |
-| Query | Prepared statement untuk semua input |
-| Session | `session_start()` di `index.php` sebelum output; `session_regenerate_id(true)` setelah login; cookie `HttpOnly` dan `SameSite=Lax`; `use_strict_mode` aktif |
-| Logout | POST + token CSRF; session, cookie, dan data dihapus |
-| Role | `role` tidak pernah dibaca dari input; `registerUser()` selalu menyimpan `user`; route admin dijaga `Auth::requireRole('admin')` di router |
-| Pesan login | Umum ("Email atau password tidak sesuai") agar tidak membocorkan email terdaftar |
-| Output | Seluruh data pengguna dilewatkan `e()` (`htmlspecialchars`) |
-
-### 13.6 Pengujian
-
-Bukti pengujian ada di `screenshots/` (nomor 39 sampai 60, lihat bagian 13.7). Daftar URL akses ada pada dokumen terpisah `AKSES_URL.md`.
-
-| No | Skenario | Hasil yang diharapkan | Status |
-|---|---|---|---|
-| 1 | Buka `auth/register` | Form registrasi tampil | ☐ |
-| 2 | Registrasi data kosong / email tidak valid | Ditolak server | ☐ |
-| 3 | Password kurang dari 8 karakter | Ditolak | ☐ |
-| 4 | Email sudah dipakai | Pesan "Email sudah terdaftar" | ☐ |
-| 5 | Registrasi valid | Tersimpan, `password_hash` berawalan `$2y$`, role `user` | ☐ |
-| 6 | Login password salah | Ditolak dengan pesan umum | ☐ |
-| 7 | Login benar | Session dibuat, dashboard tampil | ☐ |
-| 8 | Dashboard / tambah artikel tanpa login | Dialihkan ke login | ☐ |
-| 9 | Refresh dashboard | Tetap login | ☐ |
-| 10 | Logout lalu buka dashboard | Dialihkan ke login | ☐ |
-| 11 | Route tak terdaftar (`admin/rahasia`) | 404 | ☐ |
-| 12 | User biasa membuka `admin/kelola` | 403 | ☐ |
-| 13 | Admin membuka `admin/kelola` | Daftar pengguna tampil | ☐ |
-| 14 | Kirim `role=admin` pada form registrasi | Diabaikan, role tetap `user` | ☐ |
-
-### 13.7 Bukti pengujian Praktikum 11
-
-![Struktur direktori](screenshots/39-p11-struktur-direktori.png)
-![Struktur tabel users](screenshots/40-p11-tabel-users.png)
-![Kode Database](screenshots/41-p11-kode-database.png)
-![Kode Auth](screenshots/42-p11-kode-auth.png)
-![Kode index](screenshots/43-p11-kode-index.png)
-![Kode login dan register](screenshots/44-p11-kode-login-register.png)
-![Form registrasi](screenshots/45-p11-registrasi-form.png)
-![Validasi registrasi](screenshots/46-p11-registrasi-validasi.png)
-![Email ganda](screenshots/46b-p11-registrasi-email-ganda.png)
-![Registrasi berhasil](screenshots/47-p11-registrasi-berhasil.png)
-![Hash password di database](screenshots/48-p11-hash-password.png)
-![Login gagal](screenshots/49-p11-login-gagal.png)
-![Login dan dashboard](screenshots/50-p11-login-dashboard.png)
-![Cookie session](screenshots/51-p11-cookie-session.png)
-![Akses tanpa login](screenshots/52-p11-akses-tanpa-login.png)
-![Sidebar](screenshots/53-p11-sidebar-login-logout.png)
-![Logout](screenshots/54-p11-logout.png)
-![Profil](screenshots/55-p11-profil.png)
-![Role user ditolak (403)](screenshots/56-p11-role-403.png)
-![Set role admin](screenshots/57-p11-set-admin-sql.png)
-![Halaman admin](screenshots/58-p11-admin-kelola.png)
-![Route 404](screenshots/59-p11-route-404.png)
-![CRUD setelah login](screenshots/60-p11-crud-setelah-login.png)
-
-## 14. Praktikum 12: Integrasi API, REST, JSON, dan Fetch
-
-Praktikum 12 menambahkan endpoint REST API untuk artikel dan halaman yang memanggilnya dengan Fetch, di project yang sama. CRUD, login, template, dan routing dari Praktikum 10 dan 11 tidak diubah (hanya ditambah satu route dan satu menu).
-
-### 14.1 Perubahan struktur
-
-```text
-lab10_php_oop/
-├── api/
-│   └── artikel.php            [BARU]   endpoint JSON (GET, POST, PUT, PATCH, DELETE)
-├── assets/
-│   ├── js/artikel-api.js      [BARU]   Fetch: ambil, kirim, dan hapus data
-│   └── style.css              [DIUBAH] gaya daftar artikel dari API
-├── class/Database.php         [DIUBAH] + getArtikelApi, getArtikelApiById, createArtikel
-├── module/artikel/api-demo.php [BARU]  halaman pemanggil API
-├── index.php                  [DIUBAH] + route artikel/api-demo
-├── template/sidebar.php       [DIUBAH] + menu "Demo API (Fetch)"
-├── .htaccess                  [DIUBAH] laporan P12 ikut diblokir dari akses langsung
-├── LAPORAN_PRAKTIKUM_12.md    [BARU]
-└── screenshots/               [BARU]   nomor 61 sampai 83
-```
-
-Tidak ada perubahan tabel, jadi `database.sql` tetap dipakai apa adanya.
-
-### 14.2 Endpoint
-
-Base URL: `http://localhost/lab10_php_oop/api/artikel.php`
-
-| Method | URL | Akses | Fungsi | Status sukses |
+| Jumlah request | 2 | 4 | Tambahan JS dan JSON |
+| Transferred size | 2,5 kB | 7,0 kB | |
+| Resource terbesar | `style.css` 1,4 kB | `artikel-list.php` 2,4 kB | |
+| Request paling lambat | ±12–16 ms | ±7–14 ms | localhost |
+| Skor Performance | 100 | 100 | |
+| Temuan utama | Sudah ringan | Hanya 10 baris di DOM | |
+
+![Lighthouse login](screenshots/p13/p3-lighthouse-login.png)
+![Network login](screenshots/p13/p6-network-login.png)
+
+### 5.2 Sebelum dan sesudah pagination
+
+| Indikator | 152 data, sebelum | 152 data, sesudah | 4.864 data, sebelum | 4.864 data, sesudah |
 |---|---|---|---|---|
-| GET | `api/artikel.php` | Publik | Daftar artikel (terbaru dulu) | 200 |
-| GET | `api/artikel.php?id=5` | Publik | Satu artikel | 200 |
-| POST | `api/artikel.php` | Login + CSRF | Tambah artikel | 201 |
-| PUT | `api/artikel.php?id=5` | Login + CSRF | Ganti seluruh data artikel | 200 |
-| PATCH | `api/artikel.php?id=5` | Login + CSRF | Ubah sebagian data | 200 |
-| DELETE | `api/artikel.php?id=5` | Login + CSRF | Hapus artikel | 200 |
+| Skor | 100 | 100 | **71** | **100** |
+| Request | 2 | 4 | 2 | 4 |
+| Transfer | 5,0 kB | 7,0 kB | 74,6 kB | 7,0 kB |
+| Elemen DOM | 1.851 | 94 | 58.395 | 94 |
+| LCP | 0,8 s | 1,0 s | 1,1 s | 1,2 s |
+| Total Blocking Time | 0–10 ms | 0 ms | ±2.600–3.000 ms | 0 ms |
 
-Method lain dijawab 405 beserta header `Allow`.
+Pada data sedikit, pagination tidak mempercepat halaman: transfer dan LCP sedikit naik karena ada request tambahan. Manfaatnya terlihat saat data besar. Data 4.864 baris hanya dipakai untuk pengukuran, lalu dikembalikan ke 152.
 
-### 14.3 Format request dan response
+Saat pengukuran awal setelah perubahan, skor sempat 99 karena layout bergeser (CLS ±0,06). Setelah ditambah `min-height` pada `#article-list`, CLS menjadi 0.
 
-Body POST dan PUT (JSON). PATCH cukup mengirim field yang diubah.
+**152 data: sebelum dan sesudah**
+![Sebelum](screenshots/p13/p1-lighthouse-artikel-sebelum.png)
+![Sesudah](screenshots/p13/p2-lighthouse-artikel-sesudah.png)
 
-```json
-{
-  "judul": "Belajar REST API dengan Fetch",
-  "isi": "Artikel ini dikirim sebagai JSON.",
-  "kategori_id": 1,
-  "status": "terbit",
-  "tag": "PHP,Keamanan"
-}
-```
+**4.864 data: sebelum dan sesudah**
+![Sebelum](screenshots/p13/p7-lighthouse-4864-data-sebelum.png)
+![Sesudah](screenshots/p13/p8-lighthouse-4864-data-sesudah.png)
 
-`judul`, `isi`, dan `kategori_id` wajib. `status` boleh `draft` (bawaan) atau `terbit`. `tag` boleh kosong.
+**Tab Network: sebelum dan sesudah**
+![Sebelum](screenshots/p13/p4-network-artikel-sebelum.png)
+![Sesudah](screenshots/p13/p5-network-artikel-sesudah.png)
 
-Response sukses (GET):
+### Rekomendasi
 
-```json
-{
-  "success": true,
-  "data": [
-    {"id": 3, "judul": "Belajar REST API dengan Fetch", "isi": "...", "kategori_id": 1,
-     "kategori": "Pemrograman", "status": "terbit", "tag": "PHP,Keamanan",
-     "dibuat_pada": "2026-12-14 11:20:31"}
-  ]
-}
-```
+1. Pagination di sisi server (**sudah diterapkan**).
+2. Atur cache untuk CSS dan JavaScript (belum diterapkan).
+3. Jika data sangat besar, pertimbangkan FULLTEXT index, karena `LIKE '%kata%'` tidak memanfaatkan index biasa.
 
-Response sukses (POST, status 201): `{"success":true,"message":"Artikel berhasil ditambahkan","id":3}`
+## 6. Evaluasi Usability
 
-Response gagal selalu berbentuk `{"success":false,"message":"..."}`:
+> **Belum dilaksanakan.** Bagian ini harus diisi dari pengamatan terhadap minimal tiga responden sungguhan.
 
-| Status | Kapan |
+| Kode | Skenario | Kriteria berhasil |
+|---|---|---|
+| U-01 | Masuk dengan akun yang diberikan | Login tanpa bantuan |
+| U-02 | Temukan menu daftar data | Halaman daftar ditemukan |
+| U-03 | Tambahkan satu data contoh | Data tersimpan |
+| U-04 | Ubah data yang baru dibuat | Perubahan tersimpan |
+| U-05 | Keluar dari aplikasi | Berhasil logout |
+
+| Responden | Tugas | Berhasil? | Waktu (detik) | Kesalahan / komentar |
+|---|---|---|---|---|
+| R1 | U-01 | | | |
+| R1 | U-02 | | | |
+| R1 | U-03 | | | |
+| R1 | U-04 | | | |
+| R1 | U-05 | | | |
+| R2 | U-01 | | | |
+| R2 | U-02 | | | |
+| R2 | U-03 | | | |
+| R2 | U-04 | | | |
+| R2 | U-05 | | | |
+| R3 | U-01 | | | |
+| R3 | U-02 | | | |
+| R3 | U-03 | | | |
+| R3 | U-04 | | | |
+| R3 | U-05 | | | |
+
+Kuesioner (1 = sangat tidak setuju, 5 = sangat setuju):
+
+| Pernyataan | R1 | R2 | R3 | Rata-rata |
+|---|---|---|---|---|
+| 1. Saya memahami struktur navigasi | | | | |
+| 2. Label menu dan tombol mudah dipahami | | | | |
+| 3. Formulir mudah diisi dan umpan baliknya jelas | | | | |
+| 4. Saya menyelesaikan tugas tanpa banyak bantuan | | | | |
+| 5. Tampilan konsisten | | | | |
+| 6. Saya nyaman menggunakan aplikasi | | | | |
+
+**Ringkasan hasil:** _(diisi setelah pengamatan)_
+
+## 7. Pagination dan Pencarian AJAX
+
+### 7.1 File
+
+| File | Fungsi |
 |---|---|
-| 400 | Judul/isi kosong, kategori atau status tidak valid, ID tidak valid, body bukan JSON |
-| 401 | Belum login (tulis data) |
-| 403 | Token CSRF tidak ada atau salah |
-| 404 | Artikel dengan ID itu tidak ada |
-| 405 | Method tidak didukung |
-| 500 | Kesalahan server atau database (pesan umum, detail hanya di log) |
+| `api/artikel-list.php` | Endpoint JSON (parameter `q` dan `page`) |
+| `assets/js/artikel-list.js` | Fetch, debounce, tabel, tombol halaman |
+| `module/artikel/index.php` | Input pencarian, status, daftar, navigasi |
+| `class/Database.php` | `hitungArtikel()` dan `cariArtikel()` |
 
-### 14.4 Autentikasi dan CSRF
+Penyesuaian dari contoh modul: query diletakkan di class `Database` karena `$conn` bersifat `protected`; daftar ditampilkan sebagai tabel agar konsisten dengan tampilan lama; `AbortController` mencegah respons lama menimpa hasil terbaru.
 
-- Endpoint tulis memakai session yang sama dengan aplikasi (cookie `PHPSESSID`), jadi harus login lewat `auth/login` dulu. Tanpa login, jawabannya 401 JSON, bukan redirect ke halaman login.
-- Karena memakai cookie, request tulis juga wajib membawa header `X-CSRF-Token`. Nilainya diambil dari `$_SESSION["csrf"]` dan diberikan ke JavaScript lewat atribut `data-csrf` pada halaman demo.
-- Pengguna yang sudah login boleh menulis artikel, sama seperti CRUD web pada Praktikum 11 (belum ada pembatasan per pemilik atau role).
+### 7.2 Cara kerja
 
-### 14.5 Cara menjalankan
+- **LIMIT/OFFSET:** `offset = (page - 1) * 10`. Halaman 2 memakai `LIMIT 10 OFFSET 10`.
+- **Fetch API:** JavaScript meminta JSON dan hanya memperbarui daftar, tanpa reload halaman.
+- **Debounce:** request dikirim 350 ms setelah pengguna berhenti mengetik.
 
-1. Pastikan Praktikum 10 dan 11 sudah berjalan (database `latihan_oop`, `config.php`, `RewriteBase` di `.htaccess`).
-2. Buka `http://localhost/lab10_php_oop/api/artikel.php` dan pastikan keluar JSON.
-3. Daftar dan login lewat `auth/register` dan `auth/login`.
-4. Buka `http://localhost/lab10_php_oop/artikel/api-demo` (atau menu **Demo API (Fetch)**), isi form, lalu klik Simpan Artikel.
-5. Untuk menguji PUT, PATCH, dan DELETE gunakan Postman/Thunder Client dengan cookie sesi dan header `X-CSRF-Token`, atau tombol Hapus pada halaman demo.
+### 7.3 Hasil uji
 
-### 14.6 Pengujian
-
-| No | Skenario | Hasil yang diharapkan | Status |
+| ID | Skenario | Hasil aktual | Status |
 |---|---|---|---|
-| 1 | GET endpoint artikel | 200 dan JSON daftar artikel | ✔ |
-| 2 | GET saat tabel kosong | `data` berupa array kosong | ✔ |
-| 3 | POST tanpa judul/isi | 400 dan pesan validasi | ✔ |
-| 4 | POST tanpa login | 401 dan JSON, bukan redirect | ✔ |
-| 5 | POST valid setelah login | 201 dan data tersimpan | ✔ |
-| 6 | Method tidak didukung | 405 | ✔ |
-| 7 | Database tidak tersedia | 500 dengan pesan umum | ✔ |
-| 8 | Fetch gagal jaringan | Pesan error terlihat di halaman | ✔ |
-| 9 | Data berisi karakter HTML | Tampil sebagai teks | ✔ |
-| 10 | PUT, PATCH, DELETE, CSRF salah | 200 / 200 / 200 / 403 | ✔ |
-| 11 | CRUD dan login Praktikum 10–11 | Tetap berjalan | ✔ |
+| AJ-01 | Halaman pertama | 10 data, halaman 1 dari 16 | PASS |
+| AJ-02 | Berikutnya | Data 11–20, tanpa reload | PASS |
+| AJ-03 | Sebelumnya | Kembali ke halaman 1 | PASS |
+| AJ-04 | Cari "subnet" | 17 data cocok | PASS |
+| AJ-05 | Cari "zzzqqq" | "Data tidak ditemukan." | PASS |
+| AJ-06 | Cari "mysql" dari halaman 16 | Mulai dari halaman 1 | PASS |
+| AJ-07 | Kata kunci dihapus | 152 data kembali | PASS |
+| AJ-08 | Apache dihentikan | Pesan gagal tampil, halaman tidak rusak | PASS |
 
-### 14.7 Bukti pengujian Praktikum 12
+![AJ-01](screenshots/p13/aj01-halaman-1.png)
+![AJ-02](screenshots/p13/aj02-halaman-2.png)
+![AJ-03](screenshots/p13/aj03-sebelumnya.png)
+![AJ-04](screenshots/p13/aj04-cari-cocok.png)
+![AJ-05](screenshots/p13/aj05-tidak-ditemukan.png)
+![AJ-06 halaman akhir](screenshots/p13/aj06a-halaman-akhir.png)
+![AJ-06 hasil cari](screenshots/p13/aj06b-cari-dari-halaman-akhir.png)
+![AJ-07](screenshots/p13/aj07-input-kosong.png)
+![AJ-08](screenshots/p13/aj08-request-gagal.png)
 
-![Struktur direktori](screenshots/61-p12-struktur-direktori.png)
-![Kode api/artikel.php bagian 1](screenshots/62-p12-kode-api-artikel-bagian1.png)
-![Kode api/artikel.php bagian 2](screenshots/63-p12-kode-api-artikel-bagian2.png)
-![Kode Database](screenshots/64-p12-kode-database.png)
-![Kode Fetch](screenshots/65-p12-kode-fetch-js.png)
-![Kode halaman demo dan route](screenshots/66-p12-kode-demo-route.png)
-![JSON daftar artikel](screenshots/67-p12-json-get-daftar.png)
-![JSON 404](screenshots/68-p12-json-404.png)
-![JSON tabel kosong](screenshots/69-p12-json-tabel-kosong.png)
-![Halaman demo memuat daftar](screenshots/70-p12-demo-memuat-daftar.png)
-![Empty state](screenshots/71-p12-demo-empty-state.png)
-![Error state](screenshots/72-p12-demo-error-state.png)
-![POST tanpa login](screenshots/73-p12-post-tanpa-login.png)
-![POST validasi gagal](screenshots/74-p12-post-validasi-gagal.png)
-![POST berhasil](screenshots/75-p12-post-berhasil.png)
-![Data tersimpan di database](screenshots/76-p12-db-bukti-tersimpan.png)
-![Karakter HTML tampil sebagai teks](screenshots/77-p12-xss-sebagai-teks.png)
-![Hapus lewat Fetch](screenshots/78-p12-hapus-via-fetch.png)
-![Network](screenshots/79-p12-network-tab.png)
-![Tabel hasil uji](screenshots/80-p12-tabel-hasil-uji.png)
-![Database tidak tersedia](screenshots/81-p12-db-down-500.png)
-![CRUD Praktikum 10-11 tetap jalan](screenshots/82-p12-crud-p10-p11-utuh.png)
-![Route lama tetap diproteksi](screenshots/83-p12-route-lama-tetap-diproteksi.png)
+### 7.4 Request Fetch dan respons JSON
+
+![Request](screenshots/p13/n1-network-request-fetch.png)
+![Response](screenshots/p13/n2-network-response-json.png)
+
+### 7.5 Keamanan input dan tampilan
+
+| Uji | Hasil | Status |
+|---|---|---|
+| `' OR 1=1 --` | 0 data, query tidak berubah | PASS |
+| Judul berisi tag `<img onerror>` | Tampil sebagai teks | PASS |
+
+![SQL injection](screenshots/p13/x2-sql-injection.png)
+![XSS](screenshots/p13/x4-xss-tampil-sebagai-teks.png)
+
+## 8. Analisis Prioritas dan Rekomendasi
+
+| No | Temuan | Dampak | Prioritas | Rekomendasi | Status |
+|---|---|---|---|---|---|
+| 1 | Seluruh data dimuat sekaligus | Halaman lambat saat data besar | Tinggi | Pagination | Selesai |
+| 2 | Artikel draft tampil untuk tamu (daftar dan API) | Isi yang belum terbit dapat terbaca | Tinggi | Filter status untuk tamu | Belum |
+| 3 | Login belum membatasi percobaan | Risiko tebak password | Sedang | Jeda atau batas percobaan | Belum |
+| 4 | Tombol aksi terlihat oleh tamu | Membingungkan | Sedang | Periksa login di view | Selesai |
+| 5 | Wildcard pencarian | Hasil tidak sesuai | Sedang | Escape `LIKE` | Selesai |
+| 6 | Halaman di luar rentang | Daftar kosong | Rendah | Batasi nomor halaman | Selesai |
+| 7 | `favicon.ico` 404 | Request sia-sia | Rendah | Ikon kosong | Selesai |
+
+## 9. Jawaban Pertanyaan Refleksi
+
+1. **Fungsional dan nonfungsional:** fungsional memeriksa hasil fitur (login, CRUD); nonfungsional memeriksa karakteristiknya (skor Lighthouse, kemudahan dipakai).
+2. **Hasil diharapkan dan aktual:** keduanya dibandingkan agar status PASS/FAIL objektif.
+3. **Membedakan sumber masalah:** frontend lewat Console; API lewat status dan respons di Network; backend lewat log PHP; database lewat menjalankan query langsung.
+4. **Error detail di produksi:** dapat membocorkan struktur folder, query, atau konfigurasi. Cukup dicatat di log.
+5. **Indikator paling relevan:** Total Blocking Time dan jumlah elemen DOM, karena pada 4.864 data keduanya yang paling memburuk.
+6. **Temuan usability paling menghambat:** _(diisi setelah evaluasi responden)_
+7. **Pengujian ulang:** memastikan masalah benar-benar selesai dan perbaikan tidak merusak fitur lain.
+
+## 10. Kesimpulan dan Lampiran
+
+Alur utama aplikasi lulus pada TC-01 sampai TC-10 dan AJ-01 sampai AJ-08. Pagination sangat membantu pada data besar (skor 71 menjadi 100 pada 4.864 artikel). Masalah yang masih perlu ditangani adalah artikel draft yang tampil untuk tamu dan belum adanya batas percobaan login. Kesimpulan mengenai usability menunggu evaluasi responden.
+
+Seluruh screenshot ada di folder [`screenshots/p13`](screenshots/p13).
+
+### Menjalankan ulang
+
+1. Salin folder ke `htdocs`, jalankan Apache dan MySQL.
+2. Impor `database.sql`.
+3. Buat akun lewat menu **Registrasi**.
+4. Buka `http://localhost/lab10_php_oop/artikel/index`. Pagination muncul jika artikel lebih dari 10.

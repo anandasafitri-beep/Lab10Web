@@ -36,3 +36,10 @@ nav form.inline { display: block; margin: 6px 0; }
 .kartu-artikel small { color: #627d98; }
 .kartu-artikel p { white-space: pre-wrap; }
 #pesan-api:empty { display: none; }
+
+/* Praktikum 13: pencarian dan pagination (selector id agar tidak terkena gaya sidebar "nav") */
+#keyword { width: 320px; max-width: 100%; margin-left: 8px; padding: 7px; border: 1px solid #bcccdc; border-radius: 4px; font: inherit; }
+#pagination { width: auto; background: none; border: 0; padding: 4px 0; }
+#pagination span { display: inline; margin: 0 8px; }
+button:disabled { background: #9fb0c0; cursor: default; }
+#article-list { min-height: 480px; }

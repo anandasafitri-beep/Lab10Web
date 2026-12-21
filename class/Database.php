@@ -208,6 +208,30 @@ class Database
         )->insert_id;
     }
 
+    /* ---------- pagination & pencarian AJAX (Praktikum 13) ---------- */
+    /** %, _ dan \ diperlakukan sebagai karakter biasa, bukan wildcard LIKE */
+    private function polaLike($keyword)
+    {
+        return "%" . addcslashes($keyword, "%_\\") . "%";
+    }
+
+    public function hitungArtikel($keyword)
+    {
+        $like = $this->polaLike($keyword);
+        return (int)$this->one("SELECT COUNT(*) AS total FROM artikel WHERE judul LIKE ?", "s", [$like])["total"];
+    }
+
+    public function cariArtikel($keyword, $limit, $offset)
+    {
+        $like = $this->polaLike($keyword);
+        return $this->all(
+            "SELECT a.id, a.judul, a.isi, a.status, a.tag, k.nama AS kategori
+             FROM artikel a JOIN kategori k ON k.id = a.kategori_id
+             WHERE a.judul LIKE ? ORDER BY a.id DESC LIMIT ? OFFSET ?",
+            "sii", [$like, $limit, $offset]
+        );
+    }
+
     public function close()
     {
         $this->conn->close();
